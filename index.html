@@ -1,0 +1,1242 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Feishu AI Productivity Platform</title>
+  <style>
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; background:#101217; }
+    body {
+      margin:0; min-height:100vh;
+      font-family: Inter, "SF Pro Display", Arial, sans-serif;
+      color:#f7f8fb;
+      background: radial-gradient(circle at 18% 0%, rgba(52,92,255,.12), transparent 28%), linear-gradient(180deg,#161922 0%,#0f1117 100%);
+    }
+    .shell { width:min(100%,1480px); margin:0 auto; padding:24px 28px 44px; }
+    .toolbar {
+      position:sticky; top:0; z-index:30; display:grid; grid-template-columns:340px 1fr auto; gap:16px; align-items:center;
+      padding:14px 0 18px;
+      background:linear-gradient(180deg,rgba(16,18,23,.98) 0%,rgba(16,18,23,.88) 80%,rgba(16,18,23,0) 100%);
+      backdrop-filter:blur(14px);
+    }
+    .title { display:flex; align-items:center; gap:10px; font-size:16px; font-weight:850; white-space:nowrap; min-width:0; }
+    .title span:nth-child(2) { max-width:250px; overflow:hidden; text-overflow:ellipsis; }
+    .dot { width:12px; height:12px; border-radius:50%; background:linear-gradient(135deg,#00e0c7,#367dff); box-shadow:0 0 18px rgba(54,125,255,.65); }
+    .page-count { display:none; }
+    .nav { display:flex; gap:6px; flex-wrap:wrap; justify-content:flex-end; }
+    .nav a {
+      min-width:32px; height:28px; border-radius:8px; display:inline-grid; place-items:center; color:rgba(255,255,255,.84);
+      text-decoration:none; font-size:12px; font-weight:850; background:rgba(255,255,255,.07); border:1px solid rgba(255,255,255,.10);
+      padding:0 9px; cursor:pointer;
+    }
+    .nav a:first-child { min-width:54px; }
+    .nav a:hover { background:rgba(54,125,255,.28); border-color:rgba(96,151,255,.65); }
+    .hint { grid-column:1 / -1; margin-top:-8px; color:rgba(247,248,251,.62); font-size:13px; line-height:1.4; }
+    .deck { display:grid; gap:26px; }
+    .slide {
+      position:relative; width:100%; aspect-ratio:16 / 9; border-radius:14px; overflow:hidden; background:#fff;
+      border:1px solid rgba(255,255,255,.14); box-shadow:0 22px 70px rgba(0,0,0,.38),0 2px 0 rgba(255,255,255,.06) inset;
+      scroll-margin-top:92px;
+    }
+    .page-label {
+      position:absolute; right:12px; top:10px; z-index:20; padding:4px 8px; border-radius:999px; color:rgba(255,255,255,.84);
+      background:rgba(0,0,0,.32); font-size:12px; font-weight:850; opacity:0; transition:opacity .18s ease; pointer-events:none;
+    }
+    .slide:hover .page-label { opacity:1; }
+    .slide-svg { display:block; width:100%; height:100%; object-fit:cover; }
+    .english-layer { position:absolute; inset:0; z-index:8; pointer-events:none; }
+    .en-line {
+      position:absolute; min-height:1em; line-height:1.08; letter-spacing:0; white-space:normal; overflow:visible;
+      pointer-events:auto; text-shadow:0 1px 3px rgba(0,0,0,.35);
+      background:rgba(3,8,24,.58);
+      box-shadow:0 0 0 3px rgba(3,8,24,.58);
+      border-radius:3px; padding:0 2px;
+      font-family: Inter, "SF Pro Display", Arial, sans-serif;
+    }
+    .en-line:focus { outline:1px dashed rgba(112,232,255,.85); outline-offset:2px; background:rgba(0,0,0,.18); }
+    #page-01 .cover-title-mask { position:absolute; left:6.6%; top:29.5%; width:43%; height:18%; z-index:9; border-radius:14px; background:linear-gradient(90deg, rgba(7,15,39,.96), rgba(7,15,39,.72), rgba(7,15,39,0)); }
+    #page-01 .cover-title-en { position:absolute; left:7.1%; top:31.2%; z-index:10; color:#fff; font-weight:950; line-height:1.04; letter-spacing:-.02em; text-shadow:0 8px 28px rgba(0,0,0,.45); }
+    #page-01 .cover-title-en span { display:block; color:#8db5ff; font-size:48px; }
+    #page-01 .cover-title-en b { display:block; color:#fff; font-size:46px; }
+    
+    .intro-slide {
+      background:
+        radial-gradient(circle at 76% 22%, rgba(0,224,199,.16), transparent 24%),
+        radial-gradient(circle at 24% 28%, rgba(54,125,255,.22), transparent 30%),
+        linear-gradient(115deg, #071027 0%, #08133a 48%, #04060d 100%);
+    }
+    .intro-bg {
+      position:absolute; inset:0;
+      background:
+        linear-gradient(90deg, rgba(255,255,255,.04) 1px, transparent 1px),
+        linear-gradient(180deg, rgba(255,255,255,.035) 1px, transparent 1px);
+      background-size: 54px 54px;
+      opacity:.25;
+      animation: introGrid 10s linear infinite;
+    }
+    .intro-brand {
+      position:absolute; right:7%; top:6.5%; display:flex; align-items:center; gap:14px;
+      color:#fff; font-size:30px; font-weight:900;
+    }
+    .feishu-mark {
+      width:58px; height:44px; display:inline-block; border-radius:12px;
+      background: linear-gradient(135deg,#00d8bd 0 40%, #2f72ff 42% 100%);
+      transform: skewX(-12deg) rotate(6deg);
+      box-shadow: 0 0 30px rgba(54,125,255,.35);
+    }
+    .intro-kicker {
+      position:absolute; left:7.2%; top:11%;
+      color:#70e8ff; font-size:20px; letter-spacing:.08em; text-transform:uppercase; font-weight:900;
+    }
+    .intro-slide h1 {
+      position:absolute; left:7%; top:16%; margin:0;
+      color:#fff; font-size:48px; line-height:1.08; letter-spacing:-.02em; font-weight:950;
+    }
+    .intro-sub {
+      position:absolute; left:7.2%; top:39%; width:38%;
+      color:rgba(233,240,255,.82); font-size:18px; line-height:1.55; font-weight:650;
+    }
+    .architecture-map {
+      position:absolute; right:6%; top:17%; width:49%; height:55%;
+      border-radius:28px;
+      background: rgba(7,18,48,.50);
+      border:1px solid rgba(96,151,255,.28);
+      box-shadow: inset 0 0 42px rgba(54,125,255,.12), 0 0 50px rgba(0,0,0,.28);
+      overflow:hidden;
+    }
+    .arch-lines { position:absolute; inset:0; width:100%; height:100%; }
+    .arch-lines path {
+      fill:none; stroke:url(#introLine); stroke-width:2.5; opacity:.62;
+      stroke-dasharray: 10 12;
+      animation: dashFlow 2.4s linear infinite;
+      filter: drop-shadow(0 0 8px rgba(0,224,199,.72));
+    }
+    .arch-node {
+      position:absolute; width:190px; min-height:74px; border-radius:18px;
+      padding:14px 16px; color:#fff; z-index:2;
+      background:rgba(13,30,75,.86); border:1px solid rgba(107,164,255,.35);
+      box-shadow: inset 0 0 28px rgba(54,125,255,.12), 0 10px 30px rgba(0,0,0,.20);
+      animation: nodeFloat 4.5s ease-in-out infinite;
+    }
+    .arch-node b { display:block; font-size:22px; margin-bottom:5px; }
+    .arch-node span { color:rgba(234,241,255,.72); font-size:12.5px; line-height:1.3; font-weight:700; }
+    .arch-node.core {
+      left:50%; top:50%; transform:translate(-50%,-50%); text-align:center;
+      width:210px; min-height:94px;
+      background:linear-gradient(135deg, rgba(0,224,199,.92), rgba(54,125,255,.92));
+      border-color:rgba(255,255,255,.36);
+      animation: corePulse 2.8s ease-in-out infinite;
+    }
+    .n1 { left:6%; top:9%; animation-delay:.2s; }
+    .n2 { right:6%; top:9%; animation-delay:.5s; }
+    .n3 { left:7%; bottom:9%; animation-delay:.8s; }
+    .n4 { right:7%; bottom:9%; animation-delay:1.1s; }
+    .n5 { left:50%; top:4%; transform:translateX(-50%); animation-delay:1.4s; }
+    .orbit { position:absolute; border-radius:50%; border:1px solid rgba(0,224,199,.22); left:50%; top:50%; transform:translate(-50%,-50%); }
+    .o1 { width:290px; height:160px; animation: spin 14s linear infinite; }
+    .o2 { width:430px; height:250px; animation: spin 18s linear reverse infinite; }
+    .o3 { width:620px; height:340px; animation: spin 24s linear infinite; }
+    .intro-metrics {
+      position:absolute; left:7%; right:6%; bottom:8%;
+      display:grid; grid-template-columns:repeat(3,1fr); gap:18px;
+    }
+    .intro-metrics div {
+      border-radius:18px; padding:18px 20px;
+      background:rgba(255,255,255,.055); border:1px solid rgba(255,255,255,.14);
+      color:#fff;
+    }
+    .intro-metrics b { display:block; color:#70e8ff; font-size:24px; margin-bottom:7px; }
+    .intro-metrics span { color:rgba(236,243,255,.72); font-size:15px; line-height:1.4; font-weight:700; }
+    @keyframes introGrid { to { background-position:54px 54px; } }
+    @keyframes dashFlow { to { stroke-dashoffset:-44; } }
+    @keyframes nodeFloat { 0%,100%{ margin-top:0; } 50%{ margin-top:-7px; } }
+    @keyframes corePulse { 0%,100%{ box-shadow:0 0 24px rgba(54,125,255,.28); } 50%{ box-shadow:0 0 58px rgba(0,224,199,.42); } }
+    @keyframes spin { to { rotate:360deg; } }
+
+    @media (max-width:980px) {
+      .shell { padding:14px 12px 28px; }
+      .toolbar { grid-template-columns:1fr; align-items:start; }
+      .nav { justify-content:flex-start; }
+      .slide { border-radius:8px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header class="toolbar">
+      <div class="title"><span class="dot"></span><span>Feishu AI Productivity Platform</span><span class="page-count">58 pages</span></div>
+      <nav class="nav" aria-label="Page navigation"><a href="#page-00" title="Intro">Intro</a><a href="#page-01" title="Page 1">01</a><a href="#page-02" title="Page 2">02</a><a href="#page-03" title="Page 3">03</a><a href="#page-04" title="Page 4">04</a><a href="#page-05" title="Page 5">05</a><a href="#page-06" title="Page 6">06</a><a href="#page-07" title="Page 7">07</a><a href="#page-08" title="Page 8">08</a><a href="#page-09" title="Page 9">09</a><a href="#page-10" title="Page 10">10</a><a href="#page-11" title="Page 11">11</a><a href="#page-12" title="Page 12">12</a><a href="#page-13" title="Page 13">13</a><a href="#page-14" title="Page 14">14</a><a href="#page-15" title="Page 15">15</a><a href="#page-16" title="Page 16">16</a><a href="#page-17" title="Page 17">17</a><a href="#page-18" title="Page 18">18</a><a href="#page-19" title="Page 19">19</a><a href="#page-20" title="Page 20">20</a><a href="#page-21" title="Page 21">21</a><a href="#page-22" title="Page 22">22</a><a href="#page-23" title="Page 23">23</a><a href="#page-24" title="Page 24">24</a><a href="#page-25" title="Page 25">25</a><a href="#page-26" title="Page 26">26</a><a href="#page-27" title="Page 27">27</a><a href="#page-28" title="Page 28">28</a><a href="#page-29" title="Page 29">29</a><a href="#page-30" title="Page 30">30</a><a href="#page-31" title="Page 31">31</a><a href="#page-32" title="Page 32">32</a><a href="#page-33" title="Page 33">33</a><a href="#page-34" title="Page 34">34</a><a href="#page-35" title="Page 35">35</a><a href="#page-36" title="Page 36">36</a><a href="#page-37" title="Page 37">37</a><a href="#page-38" title="Page 38">38</a><a href="#page-39" title="Page 39">39</a><a href="#page-40" title="Page 40">40</a><a href="#page-41" title="Page 41">41</a><a href="#page-42" title="Page 42">42</a><a href="#page-43" title="Page 43">43</a><a href="#page-44" title="Page 44">44</a><a href="#page-45" title="Page 45">45</a><a href="#page-46" title="Page 46">46</a><a href="#page-47" title="Page 47">47</a><a href="#page-48" title="Page 48">48</a><a href="#page-49" title="Page 49">49</a><a href="#page-50" title="Page 50">50</a><a href="#page-51" title="Page 51">51</a><a href="#page-52" title="Page 52">52</a><a href="#page-53" title="Page 53">53</a><a href="#page-54" title="Page 54">54</a><a href="#page-55" title="Page 55">55</a><a href="#page-56" title="Page 56">56</a><a href="#page-57" title="Page 57">57</a></nav>
+      <div></div>
+      <div class="hint">GitHub Pages version. Original icons/images/vector graphics are preserved as SVG assets; extracted text is replaced by editable English text overlays.</div>
+    </header>
+    <div class="deck">
+<section class="slide intro-slide" id="page-00" data-page="0">
+  <div class="intro-bg"></div>
+  <div class="intro-brand"><span class="feishu-mark"></span><b>Feishu</b></div>
+  <div class="intro-kicker">Enterprise Information Architecture</div>
+  <h1>Feishu as the Enterprise<br/>Productivity Operating Layer</h1>
+  <p class="intro-sub">Feishu connects people, knowledge, processes, data and AI agents into one collaborative architecture, turning scattered information into executable organizational capability.</p>
+  <div class="architecture-map">
+    <div class="arch-node core"><b>Feishu</b><span>Collaboration OS</span></div>
+    <div class="arch-node n1"><b>People</b><span>Messenger / Calendar / Meetings</span></div>
+    <div class="arch-node n2"><b>Knowledge</b><span>Docs / Wiki / Search</span></div>
+    <div class="arch-node n3"><b>Process</b><span>Approval / Tasks / Projects</span></div>
+    <div class="arch-node n4"><b>Data</b><span>Base / Dashboards / Records</span></div>
+    <div class="arch-node n5"><b>AI</b><span>Q&A / Minutes / Agents</span></div>
+    <svg class="arch-lines" viewBox="0 0 900 430" preserveAspectRatio="none">
+      <defs>
+        <linearGradient id="introLine" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#00e0c7"/><stop offset="1" stop-color="#367dff"/>
+        </linearGradient>
+      </defs>
+      <path d="M450 210 C240 70, 130 90, 130 90" />
+      <path d="M450 210 C660 70, 770 90, 770 90" />
+      <path d="M450 210 C210 245, 140 320, 140 320" />
+      <path d="M450 210 C690 245, 760 320, 760 320" />
+      <path d="M450 210 C450 70, 450 58, 450 58" />
+    </svg>
+    <div class="orbit o1"></div><div class="orbit o2"></div><div class="orbit o3"></div>
+  </div>
+  <div class="intro-metrics">
+    <div><b>Context</b><span>All work data becomes AI-ready context</span></div>
+    <div><b>Execution</b><span>Processes move from discussion to action</span></div>
+    <div><b>Scale</b><span>Best practices replicate across global teams</span></div>
+  </div>
+</section>
+<section class="slide translated-slide" id="page-01" data-page="1">
+  <div class="page-label">Page 01</div>
+  <img class="slide-svg source-img" src="assets/page-01.svg" alt="Page 01" loading="lazy" />
+  <div class="english-layer"><div class="en-line" contenteditable="true" style="left:6.4888%;top:77.5870%;width:31.8191%;font-size:18.05px;color:rgb(255,255,255);font-weight:700;">Feishu Industry Solutions Team</div>
+<div class="en-line" contenteditable="true" style="left:21.9609%;top:36.3148%;width:38.5473%;font-size:33.42px;color:rgb(255,255,255);font-weight:700;">productivity platform</div>
+<div class="en-line" contenteditable="true" style="left:7.2083%;top:48.4252%;width:46.7578%;font-size:17.02px;color:rgb(255,255,255);font-weight:800;">Feishu’s applications and thoughts in the AI ​​era</div></div>
+  <div class="cover-title-mask"></div>
+  <div class="cover-title-en" contenteditable="true"><span>Productivity Platform</span><b>for the AI Era</b></div>
+
+</section><section class="slide translated-slide" id="page-02" data-page="2">
+  <div class="page-label">Page 02</div>
+  <img class="slide-svg source-img" src="assets/page-02.svg" alt="Page 02" loading="lazy" />
+  <div class="english-layer"><div class="en-line" contenteditable="true" style="left:43.0812%;top:20.0296%;width:12.9199%;font-size:29.40px;color:rgb(255,255,255);font-weight:800;">Contents</div>
+<div class="en-line" contenteditable="true" style="left:32.5475%;top:63.8741%;width:35.4968%;font-size:12.92px;color:rgb(255,255,255);font-weight:700;">03. Introduction to Feishu’s global service system</div>
+<div class="en-line" contenteditable="true" style="left:32.5475%;top:39.4741%;width:35.4265%;font-size:9.48px;color:rgb(128,163,255);font-weight:700;">01. Introduction to Feishu and the manufacturing industry background</div>
+<div class="en-line" contenteditable="true" style="left:32.5475%;top:51.8741%;width:35.4968%;font-size:10.59px;color:rgb(255,255,255);font-weight:700;">02. Feishu’s value proposition for the manufacturing industry</div></div>
+</section><section class="slide translated-slide" id="page-03" data-page="3">
+  <div class="page-label">Page 03</div>
+  <img class="slide-svg source-img" src="assets/page-03.svg" alt="Page 03" loading="lazy" />
+  <div class="english-layer"><div class="en-line" contenteditable="true" style="left:4.0868%;top:4.2837%;width:73.1250%;font-size:15.85px;color:rgb(255,255,255);font-weight:800;">The birth of Feishu originated from ByteDance’s pursuit of organizational efficiency</div>
+<div class="en-line" contenteditable="true" style="left:76.0886%;top:43.4185%;width:7.4004%;font-size:5.39px;color:rgb(255,255,255);font-weight:700;">Project initiated in 2016</div>
+<div class="en-line" contenteditable="true" style="left:76.0886%;top:49.1519%;width:19.4238%;font-size:6.43px;color:rgb(255,255,255);font-weight:700;">In 2017, all internal staff will use chat and documents</div>
+<div class="en-line" contenteditable="true" style="left:76.0886%;top:54.8852%;width:20.7598%;font-size:5.20px;color:rgb(255,255,255);font-weight:700;">Since 2017, the positioning and functions have been continuously upgraded.</div>
+<div class="en-line" contenteditable="true" style="left:76.0886%;top:57.4630%;width:18.7734%;font-size:5.20px;color:rgb(255,255,255);font-weight:700;">Self-developed video conferencing, multi-dimensional tables, Feishu</div>
+<div class="en-line" contenteditable="true" style="left:76.0886%;top:60.0852%;width:12.2344%;font-size:7.95px;color:rgb(255,255,255);font-weight:700;">People, Feishu project, etc.</div>
+<div class="en-line" contenteditable="true" style="left:9.4796%;top:35.7296%;width:8.7891%;font-size:6.15px;color:rgb(255,255,255);font-weight:700;">Global permanent employees</div>
+<div class="en-line" contenteditable="true" style="left:21.7433%;top:35.7296%;width:16.1719%;font-size:7.36px;color:rgb(255,255,255);font-weight:700;">Its products cover countries and regions</div>
+<div class="en-line" contenteditable="true" style="left:39.2361%;top:35.7296%;width:3.2871%;font-size:7.48px;color:rgb(255,255,255);font-weight:700;">Language</div>
+<div class="en-line" contenteditable="true" style="left:7.7530%;top:60.5704%;width:2.5239%;font-size:8.49px;color:rgb(255,255,255);font-weight:800;">2013</div>
+<div class="en-line" contenteditable="true" style="left:11.1219%;top:60.5704%;width:2.5239%;font-size:8.49px;color:rgb(255,255,255);font-weight:800;">2014</div>
+<div class="en-line" contenteditable="true" style="left:14.4909%;top:60.5704%;width:2.5239%;font-size:8.49px;color:rgb(255,255,255);font-weight:800;">2015</div>
+<div class="en-line" contenteditable="true" style="left:17.8598%;top:60.5704%;width:2.5239%;font-size:8.49px;color:rgb(255,255,255);font-weight:800;">2016</div>
+<div class="en-line" contenteditable="true" style="left:21.2288%;top:60.5704%;width:2.5239%;font-size:8.49px;color:rgb(255,255,255);font-weight:800;">2017</div>
+<div class="en-line" contenteditable="true" style="left:24.5977%;top:60.5704%;width:2.5239%;font-size:8.49px;color:rgb(255,255,255);font-weight:800;">2018</div>
+<div class="en-line" contenteditable="true" style="left:27.9667%;top:60.5704%;width:2.5239%;font-size:8.49px;color:rgb(255,255,255);font-weight:800;">2019</div>
+<div class="en-line" contenteditable="true" style="left:31.3416%;top:60.5704%;width:2.5239%;font-size:8.49px;color:rgb(255,255,255);font-weight:800;">2020</div>
+<div class="en-line" contenteditable="true" style="left:34.7166%;top:60.5704%;width:2.5239%;font-size:8.49px;color:rgb(255,255,255);font-weight:800;">2021</div>
+<div class="en-line" contenteditable="true" style="left:38.0915%;top:60.5704%;width:2.5239%;font-size:8.49px;color:rgb(255,255,255);font-weight:800;">2022</div>
+<div class="en-line" contenteditable="true" style="left:41.4725%;top:60.5704%;width:2.5239%;font-size:8.49px;color:rgb(255,255,255);font-weight:800;">2023</div>
+<div class="en-line" contenteditable="true" style="left:27.9492%;top:50.3337%;width:2.8301%;font-size:8.59px;color:rgb(20,192,255);font-weight:800;">60,000</div>
+<div class="en-line" contenteditable="true" style="left:59.5974%;top:36.1578%;width:4.0780%;font-size:5.30px;color:rgb(255,255,255);font-weight:800;">Douyin Huoshan</div>
+<div class="en-line" contenteditable="true" style="left:59.8969%;top:47.0467%;width:3.2694%;font-size:7.52px;color:rgb(255,255,255);font-weight:800;">Toutiao</div>
+<div class="en-line" contenteditable="true" style="left:54.1583%;top:59.9800%;width:2.4609%;font-size:5.20px;color:rgb(255,255,255);font-weight:800;">Dongchedi</div>
+<div class="en-line" contenteditable="true" style="left:53.5203%;top:70.8689%;width:4.1836%;font-size:7.52px;color:rgb(255,255,255);font-weight:800;">Faceu cute</div>
+<div class="en-line" contenteditable="true" style="left:60.4959%;top:59.9800%;width:1.6523%;font-size:5.20px;color:rgb(255,255,255);font-weight:800;">Doubao</div>
+<div class="en-line" contenteditable="true" style="left:60.5805%;top:70.8689%;width:1.6523%;font-size:5.20px;color:rgb(255,255,255);font-weight:800;">Jianying</div>
+<div class="en-line" contenteditable="true" style="left:65.7624%;top:36.1578%;width:3.2694%;font-size:5.41px;color:rgb(255,255,255);font-weight:800;">Xigua Video</div>
+<div class="en-line" contenteditable="true" style="left:65.7624%;top:47.0467%;width:3.2694%;font-size:5.95px;color:rgb(255,255,255);font-weight:800;">Volcengine</div>
+<div class="en-line" contenteditable="true" style="left:54.4581%;top:36.1578%;width:1.6523%;font-size:5.20px;color:rgb(255,255,255);font-weight:800;">Douyin</div>
+<div class="en-line" contenteditable="true" style="left:54.4581%;top:47.0467%;width:1.6523%;font-size:5.20px;color:rgb(255,255,255);font-weight:800;">Feishu</div>
+<div class="en-line" contenteditable="true" style="left:65.7621%;top:59.9800%;width:3.2694%;font-size:5.20px;color:rgb(255,255,255);font-weight:800;">Qingyan Camera</div>
+<div class="en-line" contenteditable="true" style="left:66.1462%;top:70.8689%;width:2.4609%;font-size:5.60px;color:rgb(255,255,255);font-weight:800;">Xingfuli</div>
+<div class="en-line" contenteditable="true" style="left:54.1234%;top:84.0167%;width:2.6135%;font-size:6.37px;color:rgb(255,255,255);font-weight:800;">TikTok</div>
+<div class="en-line" contenteditable="true" style="left:59.9905%;top:84.0167%;width:2.8650%;font-size:6.37px;color:rgb(255,255,255);font-weight:800;">CapCut</div>
+<div class="en-line" contenteditable="true" style="left:65.8230%;top:84.0167%;width:3.1054%;font-size:6.37px;color:rgb(255,255,255);font-weight:800;">Lemon8</div>
+<div class="en-line" contenteditable="true" style="left:76.0886%;top:66.9296%;width:20.1445%;font-size:6.01px;color:rgb(255,255,255);font-weight:700;">In 2023-2024, a series of business solutions will be launched</div>
+<div class="en-line" contenteditable="true" style="left:76.0886%;top:69.5519%;width:20.1094%;font-size:7.04px;color:rgb(255,255,255);font-weight:700;">solutions and AI products, upgrading to the AI ​​era</div>
+<div class="en-line" contenteditable="true" style="left:76.0886%;top:72.1296%;width:10.7578%;font-size:6.53px;color:rgb(255,255,255);font-weight:700;">advanced productivity platform</div>
+<div class="en-line" contenteditable="true" style="left:18.0222%;top:21.1318%;width:20.2500%;font-size:6.96px;color:rgb(255,255,255);font-weight:800;">The rapid development of organizational globalization</div>
+<div class="en-line" contenteditable="true" style="left:54.9788%;top:21.1763%;width:15.7500%;font-size:13.03px;color:rgb(255,255,255);font-weight:800;">User-oriented products</div>
+<div class="en-line" contenteditable="true" style="left:78.2913%;top:21.1763%;width:15.7500%;font-size:11.03px;color:rgb(255,255,255);font-weight:800;">Products for organizations</div></div>
+</section><section class="slide translated-slide" id="page-04" data-page="4">
+  <div class="page-label">Page 04</div>
+  <img class="slide-svg source-img" src="assets/page-04.svg" alt="Page 04" loading="lazy" />
+  <div class="english-layer"><div class="en-line" contenteditable="true" style="left:5.1164%;top:6.2863%;width:11.1092%;font-size:16.85px;color:rgb(255,255,255);font-weight:700;">we are right</div>
+<div class="en-line" contenteditable="true" style="left:26.4706%;top:6.2863%;width:73.5294%;font-size:22.35px;color:rgb(255,255,255);font-weight:700;">: Organizational iteration is often slow, but tool iteration can</div>
+<div class="en-line" contenteditable="true" style="left:5.1164%;top:11.0863%;width:88.4506%;font-size:17.50px;color:rgb(255,255,255);font-weight:700;">Soon, employees and organizations were constantly upgrading as the tools themselves iterated</div>
+<div class="en-line" contenteditable="true" style="left:41.0155%;top:89.4926%;width:8.1738%;font-size:5.20px;color:rgb(255,255,255);font-weight:700;">Feishu project research and development</div>
+<div class="en-line" contenteditable="true" style="left:41.0155%;top:92.0704%;width:5.6250%;font-size:6.83px;color:rgb(255,255,255);font-weight:700;">Birth prototype</div>
+<div class="en-line" contenteditable="true" style="left:49.9958%;top:89.5370%;width:5.3613%;font-size:6.10px;color:rgb(255,255,255);font-weight:700;">Feishu is online</div>
+<div class="en-line" contenteditable="true" style="left:49.9958%;top:92.1148%;width:12.6562%;font-size:8.53px;color:rgb(255,255,255);font-weight:700;">Used throughout the company</div>
+<div class="en-line" contenteditable="true" style="left:61.5020%;top:89.4926%;width:7.0313%;font-size:5.82px;color:rgb(255,255,255);font-weight:700;">large-scale investment</div>
+<div class="en-line" contenteditable="true" style="left:61.5020%;top:92.1148%;width:12.1113%;font-size:5.20px;color:rgb(255,255,255);font-weight:700;">The production and research team exceeds 500 people</div>
+<div class="en-line" contenteditable="true" style="left:72.9998%;top:89.4926%;width:7.0313%;font-size:5.33px;color:rgb(255,255,255);font-weight:700;">formal commercialization</div>
+<div class="en-line" contenteditable="true" style="left:72.9998%;top:92.0721%;width:8.6133%;font-size:5.20px;color:rgb(255,255,255);font-weight:700;">Thousands of people support the team</div>
+<div class="en-line" contenteditable="true" style="left:11.0492%;top:65.4889%;width:4.3207%;font-size:11.40px;color:rgb(255,255,255);font-weight:700;">Skype</div>
+<div class="en-line" contenteditable="true" style="left:16.4305%;top:65.4889%;width:8.4375%;font-size:6.14px;color:rgb(255,255,255);font-weight:700;">WeChat Enterprise Account</div>
+<div class="en-line" contenteditable="true" style="left:25.6446%;top:65.4889%;width:3.6507%;font-size:11.40px;color:rgb(255,255,255);font-weight:700;">Slack</div>
+<div class="en-line" contenteditable="true" style="left:33.9324%;top:65.4889%;width:3.3750%;font-size:7.68px;color:rgb(255,255,255);font-weight:700;">DingTalk</div>
+<div class="en-line" contenteditable="true" style="left:80.9348%;top:89.5370%;width:14.0625%;font-size:5.20px;color:rgb(255,255,255);font-weight:700;">Publish recruitment, performance and other modules</div>
+<div class="en-line" contenteditable="true" style="left:80.9348%;top:92.1593%;width:19.0652%;font-size:5.47px;color:rgb(255,255,255);font-weight:700;">Officially became: Advanced Enterprise Collaboration and Management Platform</div>
+<div class="en-line" contenteditable="true" style="left:51.2359%;top:70.9143%;width:15.9967%;font-size:6.47px;color:rgb(255,255,255);font-weight:700;">Support the construction of corporate culture</div>
+<div class="en-line" contenteditable="true" style="left:68.6289%;top:67.8032%;width:11.9887%;font-size:8.08px;color:rgb(255,255,255);font-weight:700;">Support large organizations</div>
+<div class="en-line" contenteditable="true" style="left:68.6289%;top:70.9588%;width:11.9887%;font-size:8.39px;color:rgb(255,255,255);font-weight:700;">human resources management</div>
+<div class="en-line" contenteditable="true" style="left:86.6686%;top:68.1588%;width:3.9727%;font-size:10.33px;color:rgb(255,255,255);font-weight:700;">support</div>
+<div class="en-line" contenteditable="true" style="left:86.6686%;top:71.3143%;width:11.9887%;font-size:8.39px;color:rgb(255,255,255);font-weight:700;">Complex process management</div>
+<div class="en-line" contenteditable="true" style="left:8.6677%;top:34.0000%;width:91.3323%;font-size:11.93px;color:rgb(255,255,255);font-weight:700;">Taking ByteDance as the experimental object and agility as the concept, we learn from the practices of outstanding companies and develop and change the current situation.</div>
+<div class="en-line" contenteditable="true" style="left:23.6677%;top:40.3111%;width:70.8750%;font-size:12.65px;color:rgb(255,255,255);font-weight:700;">Tool system for communication and business development efficiency on behalf of corporate organizations</div>
+<div class="en-line" contenteditable="true" style="left:48.0981%;top:18.1143%;width:6.2930%;font-size:13.04px;color:rgb(255,255,255);font-weight:700;">2014</div></div>
+</section><section class="slide translated-slide" id="page-05" data-page="5">
+  <div class="page-label">Page 05</div>
+  <img class="slide-svg source-img" src="assets/page-05.svg" alt="Page 05" loading="lazy" />
+  <div class="english-layer"><div class="en-line" contenteditable="true" style="left:7.0536%;top:61.2641%;width:13.7106%;font-size:8.05px;color:rgb(255,255,255);font-weight:700;">Business efficiency improvement</div>
+<div class="en-line" contenteditable="true" style="left:6.9088%;top:82.1530%;width:13.7106%;font-size:9.98px;color:rgb(255,255,255);font-weight:700;">Organizational management</div>
+<div class="en-line" contenteditable="true" style="left:49.5526%;top:38.8254%;width:5.9767%;font-size:7.77px;color:rgb(255,255,255);font-weight:700;">Knowledge Base</div>
+<div class="en-line" contenteditable="true" style="left:41.1901%;top:32.0699%;width:7.9807%;font-size:13.04px;color:rgb(255,255,255);font-weight:700;">Trivia</div>
+<div class="en-line" contenteditable="true" style="left:51.8251%;top:32.0699%;width:11.9887%;font-size:10.39px;color:rgb(255,255,255);font-weight:700;">Smart meeting minutes</div>
+<div class="en-line" contenteditable="true" style="left:65.0690%;top:32.0699%;width:7.9807%;font-size:8.55px;color:rgb(255,255,255);font-weight:700;">instant messaging</div>
+<div class="en-line" contenteditable="true" style="left:41.2144%;top:38.8254%;width:7.9807%;font-size:9.69px;color:rgb(255,255,255);font-weight:700;">videoconference</div>
+<div class="en-line" contenteditable="true" style="left:56.3516%;top:38.8254%;width:3.9727%;font-size:9.04px;color:rgb(255,255,255);font-weight:700;">Approval</div>
+<div class="en-line" contenteditable="true" style="left:61.6781%;top:38.8254%;width:3.9727%;font-size:9.04px;color:rgb(255,255,255);font-weight:700;">Calendar</div>
+<div class="en-line" contenteditable="true" style="left:67.0046%;top:38.8254%;width:3.9727%;font-size:13.04px;color:rgb(255,255,255);font-weight:700;">Mail</div>
+<div class="en-line" contenteditable="true" style="left:72.3311%;top:38.5541%;width:4.4528%;font-size:16.21px;color:rgb(255,255,255);font-weight:700;">Tasks</div>
+<div class="en-line" contenteditable="true" style="left:73.2173%;top:31.7985%;width:7.3355%;font-size:8.90px;color:rgb(255,255,255);font-weight:700;">Cloud documents</div>
+<div class="en-line" contenteditable="true" style="left:7.0196%;top:33.1307%;width:13.7106%;font-size:12.48px;color:rgb(255,255,255);font-weight:700;">Collaborative office</div></div>
+</section><section class="slide translated-slide" id="page-06" data-page="6">
+  <div class="page-label">Page 06</div>
+  <img class="slide-svg source-img" src="assets/page-06.svg" alt="Page 06" loading="lazy" />
+  <div class="english-layer"><div class="en-line" contenteditable="true" style="left:56.1209%;top:52.4664%;width:5.6779%;font-size:10.34px;color:rgb(255,255,255);font-weight:700;">Proportion</div>
+<div class="en-line" contenteditable="true" style="left:41.3091%;top:44.7787%;width:23.7574%;font-size:12.01px;color:rgb(255,192,0);font-weight:700;">TOP30 Consumer Electronics Companies</div>
+<div class="en-line" contenteditable="true" style="left:43.8328%;top:91.8893%;width:16.6289%;font-size:9.17px;color:rgb(255,255,255);font-weight:700;">*Data comes from news public data</div>
+<div class="en-line" contenteditable="true" style="left:4.8032%;top:6.8389%;width:35.9478%;font-size:18.18px;color:rgb(255,255,255);font-weight:700;">Leading consumer electronics company</div>
+<div class="en-line" contenteditable="true" style="left:44.7381%;top:6.8389%;width:35.9479%;font-size:24.24px;color:rgb(255,255,255);font-weight:700;">They all use Feishu deeply.</div>
+<div class="en-line" contenteditable="true" style="left:5.9997%;top:30.8266%;width:3.4101%;font-size:8.87px;color:rgb(255,255,255);font-weight:700;">Ranking</div>
+<div class="en-line" contenteditable="true" style="left:11.3469%;top:30.8266%;width:6.8553%;font-size:11.18px;color:rgb(255,255,255);font-weight:700;">brand name</div>
+<div class="en-line" contenteditable="true" style="left:23.5071%;top:30.8266%;width:10.3005%;font-size:11.18px;color:rgb(255,255,255);font-weight:700;">Use of Feishu</div>
+<div class="en-line" contenteditable="true" style="left:9.8051%;top:36.5378%;width:8.4375%;font-size:7.31px;color:rgb(255,255,255);font-weight:700;">Tianherong Technology</div>
+<div class="en-line" contenteditable="true" style="left:10.5963%;top:41.8711%;width:6.7500%;font-size:5.34px;color:rgb(255,255,255);font-weight:700;">Shadow Stone Innovation</div>
+<div class="en-line" contenteditable="true" style="left:10.4613%;top:46.8489%;width:6.7500%;font-size:6.47px;color:rgb(255,255,255);font-weight:700;">Zhenghao Innovation</div>
+<div class="en-line" contenteditable="true" style="left:6.9112%;top:52.7156%;width:0.9889%;font-size:15.05px;color:rgb(255,255,255);font-weight:700;">6</div>
+<div class="en-line" contenteditable="true" style="left:10.5963%;top:52.6267%;width:6.7500%;font-size:7.23px;color:rgb(255,255,255);font-weight:700;">Tuozhu Technology</div>
+<div class="en-line" contenteditable="true" style="left:6.5466%;top:68.6267%;width:1.9732%;font-size:15.05px;color:rgb(255,255,255);font-weight:700;">17</div>
+<div class="en-line" contenteditable="true" style="left:10.5963%;top:68.6267%;width:6.7500%;font-size:6.83px;color:rgb(255,255,255);font-weight:700;">Transsion Holdings</div>
+<div class="en-line" contenteditable="true" style="left:6.5466%;top:73.9600%;width:1.9732%;font-size:15.05px;color:rgb(255,255,255);font-weight:700;">18</div>
+<div class="en-line" contenteditable="true" style="left:11.2213%;top:74.0489%;width:5.0625%;font-size:15.05px;color:rgb(255,255,255);font-weight:700;">BYD</div>
+<div class="en-line" contenteditable="true" style="left:6.5466%;top:79.2933%;width:1.9732%;font-size:15.05px;color:rgb(255,255,255);font-weight:700;">19</div>
+<div class="en-line" contenteditable="true" style="left:10.5963%;top:79.4267%;width:6.7500%;font-size:7.68px;color:rgb(255,255,255);font-weight:700;">Anker Innovation</div>
+<div class="en-line" contenteditable="true" style="left:6.5466%;top:90.0044%;width:1.9732%;font-size:15.05px;color:rgb(255,255,255);font-weight:700;">24</div>
+<div class="en-line" contenteditable="true" style="left:10.5963%;top:90.0489%;width:6.7500%;font-size:8.78px;color:rgb(255,255,255);font-weight:700;">Squirrel Cloud</div>
+<div class="en-line" contenteditable="true" style="left:5.0717%;top:20.6185%;width:35.9824%;font-size:7.62px;color:rgb(255,255,255);font-weight:700;">The US &quot;Time&quot; magazine announced the list of the best inventions of 2025, 400 products</div>
+<div class="en-line" contenteditable="true" style="left:4.8050%;top:22.8407%;width:37.0737%;font-size:5.77px;color:rgb(255,255,255);font-weight:700;">Covering 36 categories such as robots and artificial intelligence. Among the 35 Chinese companies on the list, Feishu</div>
+<div class="en-line" contenteditable="true" style="left:5.3054%;top:25.4499%;width:35.6599%;font-size:7.38px;color:rgb(255,192,0);font-weight:700;">Paying customers account for 54%* (19), and the top three customers are all using Feishu</div>
+<div class="en-line" contenteditable="true" style="left:6.4425%;top:36.4593%;width:2.2500%;font-size:19.96px;color:rgb(255,255,255);font-weight:700;">🥇</div>
+<div class="en-line" contenteditable="true" style="left:6.4425%;top:41.7481%;width:2.2500%;font-size:19.96px;color:rgb(255,255,255);font-weight:700;">🥈</div>
+<div class="en-line" contenteditable="true" style="left:6.4425%;top:46.7704%;width:2.2500%;font-size:19.96px;color:rgb(255,255,255);font-weight:700;">🥉</div>
+<div class="en-line" contenteditable="true" style="left:17.2293%;top:30.8266%;width:6.8553%;font-size:10.40px;color:rgb(255,255,255);font-weight:700;">Segmentation</div>
+<div class="en-line" contenteditable="true" style="left:67.9627%;top:30.8266%;width:3.4101%;font-size:8.87px;color:rgb(255,255,255);font-weight:700;">Ranking</div>
+<div class="en-line" contenteditable="true" style="left:73.0158%;top:30.8266%;width:6.8553%;font-size:11.18px;color:rgb(255,255,255);font-weight:700;">brand name</div>
+<div class="en-line" contenteditable="true" style="left:85.6172%;top:30.8266%;width:10.3005%;font-size:11.18px;color:rgb(255,255,255);font-weight:700;">Use of Feishu</div>
+<div class="en-line" contenteditable="true" style="left:74.3179%;top:36.9378%;width:3.3750%;font-size:10.24px;color:rgb(255,255,255);font-weight:700;">Millet</div>
+<div class="en-line" contenteditable="true" style="left:74.3179%;top:42.2711%;width:3.3750%;font-size:12.29px;color:rgb(255,255,255);font-weight:700;">glory</div>
+<div class="en-line" contenteditable="true" style="left:73.0679%;top:47.6489%;width:6.7500%;font-size:6.83px;color:rgb(255,255,255);font-weight:700;">Transsion Holdings</div>
+<div class="en-line" contenteditable="true" style="left:68.8742%;top:53.2933%;width:0.9889%;font-size:15.05px;color:rgb(255,255,255);font-weight:700;">8</div>
+<div class="en-line" contenteditable="true" style="left:73.0679%;top:53.0267%;width:6.7500%;font-size:5.20px;color:rgb(255,255,255);font-weight:700;">China Star Optoelectronics</div>
+<div class="en-line" contenteditable="true" style="left:68.8742%;top:58.6267%;width:0.9889%;font-size:15.05px;color:rgb(255,255,255);font-weight:700;">9</div>
+<div class="en-line" contenteditable="true" style="left:73.0679%;top:58.4044%;width:6.7500%;font-size:15.05px;color:rgb(255,255,255);font-weight:700;">Goertek</div>
+<div class="en-line" contenteditable="true" style="left:68.5096%;top:64.0044%;width:1.9732%;font-size:15.05px;color:rgb(255,255,255);font-weight:700;">13</div>
+<div class="en-line" contenteditable="true" style="left:72.9330%;top:63.4267%;width:6.7500%;font-size:15.05px;color:rgb(255,255,255);font-weight:700;">iFlytek</div>
+<div class="en-line" contenteditable="true" style="left:68.5096%;top:69.3378%;width:1.9732%;font-size:15.05px;color:rgb(255,255,255);font-weight:700;">14</div>
+<div class="en-line" contenteditable="true" style="left:72.9330%;top:68.8044%;width:6.7500%;font-size:7.68px;color:rgb(255,255,255);font-weight:700;">Stone Technology</div>
+<div class="en-line" contenteditable="true" style="left:68.5096%;top:74.6711%;width:1.9732%;font-size:15.05px;color:rgb(255,255,255);font-weight:700;">15</div>
+<div class="en-line" contenteditable="true" style="left:72.9330%;top:74.1378%;width:6.7500%;font-size:7.68px;color:rgb(255,255,255);font-weight:700;">Anker Innovation</div>
+<div class="en-line" contenteditable="true" style="left:68.5096%;top:80.0489%;width:1.9732%;font-size:15.05px;color:rgb(255,255,255);font-weight:700;">16</div>
+<div class="en-line" contenteditable="true" style="left:72.9330%;top:79.5156%;width:6.7500%;font-size:8.19px;color:rgb(255,255,255);font-weight:700;">Jimi Technology</div>
+<div class="en-line" contenteditable="true" style="left:68.5096%;top:85.3822%;width:1.9732%;font-size:15.05px;color:rgb(255,255,255);font-weight:700;">17</div>
+<div class="en-line" contenteditable="true" style="left:73.0679%;top:85.2489%;width:6.7500%;font-size:7.23px;color:rgb(255,255,255);font-weight:700;">Huaqin Technology</div>
+<div class="en-line" contenteditable="true" style="left:68.4055%;top:37.2593%;width:2.2500%;font-size:19.96px;color:rgb(255,255,255);font-weight:700;">🥈</div>
+<div class="en-line" contenteditable="true" style="left:88.1953%;top:42.3778%;width:3.3750%;font-size:5.20px;color:rgb(255,255,255);font-weight:700;">All employees</div>
+<div class="en-line" contenteditable="true" style="left:88.1953%;top:47.7555%;width:3.3750%;font-size:5.20px;color:rgb(255,255,255);font-weight:700;">All employees</div>
+<div class="en-line" contenteditable="true" style="left:88.1953%;top:53.0889%;width:3.3750%;font-size:5.20px;color:rgb(255,255,255);font-weight:700;">All employees</div>
+<div class="en-line" contenteditable="true" style="left:88.1953%;top:58.4667%;width:3.3750%;font-size:5.20px;color:rgb(255,255,255);font-weight:700;">All employees</div>
+<div class="en-line" contenteditable="true" style="left:88.1953%;top:63.8444%;width:3.3750%;font-size:5.20px;color:rgb(255,255,255);font-weight:700;">All employees</div>
+<div class="en-line" contenteditable="true" style="left:88.1953%;top:69.2222%;width:3.3750%;font-size:5.20px;color:rgb(255,255,255);font-weight:700;">All employees</div>
+<div class="en-line" contenteditable="true" style="left:88.1953%;top:74.6000%;width:3.3750%;font-size:5.20px;color:rgb(255,255,255);font-weight:700;">All employees</div>
+<div class="en-line" contenteditable="true" style="left:88.1953%;top:79.9333%;width:3.3750%;font-size:5.20px;color:rgb(255,255,255);font-weight:700;">All employees</div>
+<div class="en-line" contenteditable="true" style="left:88.1953%;top:85.3111%;width:3.3750%;font-size:5.20px;color:rgb(255,255,255);font-weight:700;">All employees</div>
+<div class="en-line" contenteditable="true" style="left:68.5096%;top:90.7600%;width:1.9732%;font-size:15.05px;color:rgb(255,255,255);font-weight:700;">24</div>
+<div class="en-line" contenteditable="true" style="left:73.0679%;top:90.6267%;width:6.7500%;font-size:6.83px;color:rgb(255,255,255);font-weight:700;">Chai Mi Technology</div>
+<div class="en-line" contenteditable="true" style="left:68.7310%;top:95.9156%;width:1.3719%;font-size:15.05px;color:rgb(255,255,255);font-weight:700;">…</div>
+<div class="en-line" contenteditable="true" style="left:74.5523%;top:96.0044%;width:2.7430%;font-size:15.05px;color:rgb(255,255,255);font-weight:700;">……</div>
+<div class="en-line" contenteditable="true" style="left:88.1953%;top:90.6889%;width:3.3750%;font-size:5.20px;color:rgb(255,255,255);font-weight:700;">All employees</div>
+<div class="en-line" contenteditable="true" style="left:88.1953%;top:96.0667%;width:3.3750%;font-size:11.40px;color:rgb(255,255,255);font-weight:700;">……</div>
+<div class="en-line" contenteditable="true" style="left:67.7375%;top:19.5074%;width:32.2625%;font-size:5.20px;color:rgb(255,255,255);font-weight:700;">China Business Industry Research Institute / China Business Intelligence Network announced China’s consumer electronics industry in 2025</div>
+<div class="en-line" contenteditable="true" style="left:67.9396%;top:22.1296%;width:32.0604%;font-size:5.64px;color:rgb(255,255,255);font-weight:700;">A list of the most promising companies. Among the 30 companies on the list, the proportion of Feishu paying customers</div>
+<div class="en-line" contenteditable="true" style="left:71.0311%;top:24.9166%;width:27.8201%;font-size:6.41px;color:rgb(255,192,0);font-weight:700;">53% (16 companies), all employees of the companies on the list are using Feishu</div>
+<div class="en-line" contenteditable="true" style="left:88.1953%;top:37.1333%;width:3.3750%;font-size:5.20px;color:rgb(255,255,255);font-weight:700;">All employees</div>
+<div class="en-line" contenteditable="true" style="left:79.1923%;top:30.8266%;width:6.8553%;font-size:10.40px;color:rgb(255,255,255);font-weight:700;">Segmentation</div>
+<div class="en-line" contenteditable="true" style="left:26.0888%;top:37.0000%;width:3.3750%;font-size:5.20px;color:rgb(255,255,255);font-weight:700;">All employees</div>
+<div class="en-line" contenteditable="true" style="left:26.0508%;top:42.3778%;width:3.3750%;font-size:5.20px;color:rgb(255,255,255);font-weight:700;">All employees</div>
+<div class="en-line" contenteditable="true" style="left:26.0508%;top:47.7555%;width:3.3750%;font-size:5.20px;color:rgb(255,255,255);font-weight:700;">All employees</div>
+<div class="en-line" contenteditable="true" style="left:26.0508%;top:53.0889%;width:3.3750%;font-size:5.20px;color:rgb(255,255,255);font-weight:700;">All employees</div>
+<div class="en-line" contenteditable="true" style="left:26.0508%;top:68.9556%;width:3.3750%;font-size:5.20px;color:rgb(255,255,255);font-weight:700;">All employees</div>
+<div class="en-line" contenteditable="true" style="left:26.0508%;top:74.2889%;width:3.3750%;font-size:8.78px;color:rgb(255,255,255);font-weight:700;">Partial</div>
+<div class="en-line" contenteditable="true" style="left:26.0508%;top:79.6667%;width:3.3750%;font-size:5.20px;color:rgb(255,255,255);font-weight:700;">All employees</div>
+<div class="en-line" contenteditable="true" style="left:26.0508%;top:90.2889%;width:3.3750%;font-size:5.20px;color:rgb(255,255,255);font-weight:700;">All employees</div>
+<div class="en-line" contenteditable="true" style="left:68.8742%;top:42.0044%;width:0.9889%;font-size:15.05px;color:rgb(255,255,255);font-weight:700;">6</div>
+<div class="en-line" contenteditable="true" style="left:68.9320%;top:47.3378%;width:0.9889%;font-size:15.05px;color:rgb(255,255,255);font-weight:700;">7</div>
+<div class="en-line" contenteditable="true" style="left:6.5412%;top:58.0489%;width:1.9732%;font-size:15.05px;color:rgb(255,255,255);font-weight:700;">12</div>
+<div class="en-line" contenteditable="true" style="left:10.5963%;top:58.0045%;width:6.7500%;font-size:11.17px;color:rgb(255,255,255);font-weight:700;">Kumar Power</div>
+<div class="en-line" contenteditable="true" style="left:26.0454%;top:58.1111%;width:3.3750%;font-size:5.20px;color:rgb(255,255,255);font-weight:700;">All employees</div>
+<div class="en-line" contenteditable="true" style="left:6.5857%;top:63.2933%;width:1.9732%;font-size:15.05px;color:rgb(255,255,255);font-weight:700;">15</div>
+<div class="en-line" contenteditable="true" style="left:10.6353%;top:63.3378%;width:6.7500%;font-size:8.78px;color:rgb(255,255,255);font-weight:700;">Honor Terminal</div>
+<div class="en-line" contenteditable="true" style="left:26.0899%;top:63.6222%;width:3.3750%;font-size:5.20px;color:rgb(255,255,255);font-weight:700;">All employees</div>
+<div class="en-line" contenteditable="true" style="left:6.4987%;top:84.4489%;width:1.9732%;font-size:15.05px;color:rgb(255,255,255);font-weight:700;">22</div>
+<div class="en-line" contenteditable="true" style="left:10.5483%;top:84.5822%;width:6.7500%;font-size:8.78px;color:rgb(255,255,255);font-weight:700;">Wan Technology</div>
+<div class="en-line" contenteditable="true" style="left:26.0029%;top:84.8667%;width:3.3750%;font-size:5.20px;color:rgb(255,255,255);font-weight:700;">All employees</div>
+<div class="en-line" contenteditable="true" style="left:6.6278%;top:94.9822%;width:1.3719%;font-size:15.05px;color:rgb(255,255,255);font-weight:700;">…</div>
+<div class="en-line" contenteditable="true" style="left:12.4491%;top:94.9378%;width:2.7430%;font-size:15.05px;color:rgb(255,255,255);font-weight:700;">……</div>
+<div class="en-line" contenteditable="true" style="left:26.0922%;top:95.7556%;width:3.3750%;font-size:11.40px;color:rgb(255,255,255);font-weight:700;">……</div></div>
+</section><section class="slide translated-slide" id="page-07" data-page="7">
+  <div class="page-label">Page 07</div>
+  <img class="slide-svg source-img" src="assets/page-07.svg" alt="Page 07" loading="lazy" />
+  <div class="english-layer"><div class="en-line" contenteditable="true" style="left:4.0868%;top:5.2629%;width:67.0059%;font-size:19.36px;color:rgb(255,255,255);font-weight:700;">(Some) advanced companies in all walks of life are using Feishu</div>
+<div class="en-line" contenteditable="true" style="left:88.9653%;top:64.4667%;width:3.5387%;font-size:35.64px;color:rgb(18,9,20);font-weight:700;">…</div>
+<div class="en-line" contenteditable="true" style="left:88.8060%;top:83.9778%;width:3.5387%;font-size:35.64px;color:rgb(18,9,20);font-weight:700;">…</div></div>
+</section><section class="slide translated-slide" id="page-08" data-page="8">
+  <div class="page-label">Page 08</div>
+  <img class="slide-svg source-img" src="assets/page-08.svg" alt="Page 08" loading="lazy" />
+  <div class="english-layer"><div class="en-line" contenteditable="true" style="left:43.0812%;top:20.0296%;width:12.9199%;font-size:29.40px;color:rgb(255,255,255);font-weight:800;">Contents</div>
+<div class="en-line" contenteditable="true" style="left:32.5475%;top:63.8741%;width:35.4968%;font-size:12.92px;color:rgb(255,255,255);font-weight:700;">03. Introduction to Feishu’s global service system</div>
+<div class="en-line" contenteditable="true" style="left:32.5475%;top:39.4741%;width:35.4265%;font-size:9.48px;color:rgb(255,255,255);font-weight:700;">01. Introduction to Feishu and the manufacturing industry background</div>
+<div class="en-line" contenteditable="true" style="left:32.5475%;top:51.8741%;width:35.4968%;font-size:10.59px;color:rgb(128,163,255);font-weight:700;">02. Feishu’s value proposition for the manufacturing industry</div></div>
+</section><section class="slide translated-slide" id="page-09" data-page="9">
+  <div class="page-label">Page 09</div>
+  <img class="slide-svg source-img" src="assets/page-09.svg" alt="Page 09" loading="lazy" />
+  <div class="english-layer"><div class="en-line" contenteditable="true" style="left:9.1690%;top:79.9600%;width:5.0541%;font-size:7.08px;color:rgb(255,255,255);font-weight:700;">control group</div>
+<div class="en-line" contenteditable="true" style="left:16.2417%;top:79.9600%;width:5.0541%;font-size:5.20px;color:rgb(255,255,255);font-weight:700;">experimental group</div>
+<div class="en-line" contenteditable="true" style="left:60.7071%;top:85.1237%;width:12.6097%;font-size:33.53px;color:rgb(255,255,255);font-weight:700;">259%</div>
+<div class="en-line" contenteditable="true" style="left:43.3792%;top:87.0886%;width:23.0633%;font-size:8.40px;color:rgb(255,255,255);font-weight:700;">After 10 times of optimization, it was improved to</div>
+<div class="en-line" contenteditable="true" style="left:28.2570%;top:86.5997%;width:16.8373%;font-size:12.77px;color:rgb(255,255,255);font-weight:700;">A single increase of 10%</div>
+<div class="en-line" contenteditable="true" style="left:31.1931%;top:32.7126%;width:30.9375%;font-size:29.64px;color:rgb(255,255,255);font-weight:800;">pursuing innovation</div>
+<div class="en-line" contenteditable="true" style="left:22.0264%;top:47.5570%;width:55.6875%;font-size:33.79px;color:rgb(255,255,255);font-weight:800;">Let small optimizations add up</div></div>
+</section><section class="slide translated-slide" id="page-10" data-page="10">
+  <div class="page-label">Page 10</div>
+  <img class="slide-svg source-img" src="assets/page-10.svg" alt="Page 10" loading="lazy" />
+  <div class="english-layer"><div class="en-line" contenteditable="true" style="left:27.0312%;top:15.5237%;width:61.9083%;font-size:18.78px;color:rgb(255,255,255);font-weight:700;">The essence of a meeting is to exchange time for conclusions</div>
+<div class="en-line" contenteditable="true" style="left:21.0851%;top:29.6196%;width:17.1558%;font-size:22.35px;color:rgb(255,255,255);font-weight:700;">bad meeting</div>
+<div class="en-line" contenteditable="true" style="left:11.6778%;top:34.9530%;width:44.7174%;font-size:16.28px;color:rgb(255,255,255);font-weight:700;">Is becoming a &quot;black hole&quot; that devours efficiency</div>
+<div class="en-line" contenteditable="true" style="left:10.8893%;top:71.7120%;width:15.4507%;font-size:8.52px;color:rgb(173,169,169);font-weight:700;">Meetings are numerous and lengthy</div>
+<div class="en-line" contenteditable="true" style="left:35.5630%;top:71.3889%;width:17.7188%;font-size:6.72px;color:rgb(173,169,169);font-weight:700;">Speeches are scattered and not gathered together</div>
+<div class="en-line" contenteditable="true" style="left:35.7225%;top:54.8231%;width:18.0346%;font-size:9.95px;color:rgb(173,169,169);font-weight:700;">Passive participation, not active</div>
+<div class="en-line" contenteditable="true" style="left:9.9109%;top:54.5444%;width:20.0566%;font-size:8.11px;color:rgb(173,169,169);font-weight:700;">Preparing ppt is time-consuming and laborious</div>
+<div class="en-line" contenteditable="true" style="left:17.4162%;top:88.1889%;width:32.9062%;font-size:8.68px;color:rgb(173,169,169);font-weight:700;">Lack of background information and coming into the meeting unprepared</div>
+<div class="en-line" contenteditable="true" style="left:65.2120%;top:28.9333%;width:27.0000%;font-size:16.95px;color:rgb(255,255,255);font-weight:700;">ByteDance is based on its own</div>
+<div class="en-line" contenteditable="true" style="left:54.5480%;top:38.2333%;width:5.0625%;font-size:13.17px;color:rgb(255,255,255);font-weight:700;">combine</div>
+<div class="en-line" contenteditable="true" style="left:62.1261%;top:38.2333%;width:37.8739%;font-size:10.77px;color:rgb(255,255,255);font-weight:700;">This powerful collaboration tool introduces an efficient way to hold meetings</div>
+<div class="en-line" contenteditable="true" style="left:71.5810%;top:53.7483%;width:13.6755%;font-size:13.10px;color:rgb(255,255,255);font-weight:700;">Flying Reading Club</div>
+<div class="en-line" contenteditable="true" style="left:69.2503%;top:60.6442%;width:20.0047%;font-size:10.12px;color:rgb(255,255,255);font-weight:700;">Use Feishu to hold a reading meeting</div>
+<div class="en-line" contenteditable="true" style="left:60.5286%;top:69.0898%;width:5.1151%;font-size:5.20px;color:rgb(255,255,255);font-weight:700;">before the meeting</div>
+<div class="en-line" contenteditable="true" style="left:74.6356%;top:69.0898%;width:5.1151%;font-size:5.20px;color:rgb(255,255,255);font-weight:700;">During the meeting</div>
+<div class="en-line" contenteditable="true" style="left:88.7427%;top:68.7342%;width:5.1151%;font-size:5.48px;color:rgb(255,255,255);font-weight:700;">After the meeting</div>
+<div class="en-line" contenteditable="true" style="left:57.6597%;top:77.1319%;width:13.5000%;font-size:7.68px;color:rgb(255,255,255);font-weight:700;">Use Feishu documents to complete</div>
+<div class="en-line" contenteditable="true" style="left:57.6597%;top:80.8652%;width:13.5000%;font-size:8.47px;color:rgb(255,255,255);font-weight:700;">Structured hosting conference</div>
+<div class="en-line" contenteditable="true" style="left:57.6597%;top:84.1985%;width:4.5000%;font-size:11.70px;color:rgb(255,255,255);font-weight:700;">content</div>
+<div class="en-line" contenteditable="true" style="left:71.4174%;top:77.1319%;width:12.3750%;font-size:15.02px;color:rgb(255,255,255);font-weight:700;">Read + Comment,</div>
+<div class="en-line" contenteditable="true" style="left:71.4174%;top:80.6430%;width:13.5000%;font-size:8.78px;color:rgb(255,255,255);font-weight:700;">Discuss the details in depth</div>
+<div class="en-line" contenteditable="true" style="left:85.5477%;top:77.0874%;width:13.5000%;font-size:7.68px;color:rgb(255,255,255);font-weight:700;">Intelligent reminder and waiting</div>
+<div class="en-line" contenteditable="true" style="left:85.5477%;top:80.8207%;width:13.5000%;font-size:12.29px;color:rgb(255,255,255);font-weight:700;">Follow up and settle</div>
+<div class="en-line" contenteditable="true" style="left:85.5477%;top:84.1541%;width:9.0000%;font-size:9.64px;color:rgb(255,255,255);font-weight:700;">conference assets</div></div>
+</section><section class="slide translated-slide" id="page-11" data-page="11">
+  <div class="page-label">Page 11</div>
+  <img class="slide-svg source-img" src="assets/page-11.svg" alt="Page 11" loading="lazy" />
+  <div class="english-layer"><div class="en-line" contenteditable="true" style="left:4.6517%;top:3.5056%;width:63.2648%;font-size:21.73px;color:rgb(255,255,255);font-weight:700;">Flying Reading Club: not limited by time or geography</div>
+<div class="en-line" contenteditable="true" style="left:4.6517%;top:9.2834%;width:49.6063%;font-size:23.76px;color:rgb(255,255,255);font-weight:700;">(Amazon’s efficient meeting practices)</div>
+<div class="en-line" contenteditable="true" style="left:15.1469%;top:61.8448%;width:17.7883%;font-size:7.20px;color:rgb(255,255,255);font-weight:800;">Quickly align time on shared member calendars</div>
+<div class="en-line" contenteditable="true" style="left:77.1367%;top:61.6670%;width:11.8823%;font-size:5.28px;color:rgb(255,255,255);font-weight:800;">Intelligent generation of meeting minutes</div>
+<div class="en-line" contenteditable="true" style="left:44.4663%;top:61.8448%;width:22.2178%;font-size:5.20px;color:rgb(255,255,255);font-weight:800;">Multiple people from various departments can collaboratively edit meeting documents online</div>
+<div class="en-line" contenteditable="true" style="left:76.3304%;top:90.3781%;width:16.3118%;font-size:7.07px;color:rgb(255,255,255);font-weight:800;">Meeting to-do, smart reminder and reminder</div>
+<div class="en-line" contenteditable="true" style="left:44.9559%;top:90.2893%;width:19.2648%;font-size:6.74px;color:rgb(255,255,255);font-weight:800;">Read silently, focus on comments and start a meeting</div>
+<div class="en-line" contenteditable="true" style="left:15.2561%;top:91.0448%;width:18.2282%;font-size:6.51px;color:rgb(255,255,255);font-weight:800;">Schedule notification and automatic pop-up reminder</div>
+<div class="en-line" contenteditable="true" style="left:19.5168%;top:35.4711%;width:7.5070%;font-size:5.20px;color:rgb(64,64,64);font-weight:800;">Preparation before the meeting</div>
+<div class="en-line" contenteditable="true" style="left:50.0662%;top:35.4711%;width:7.5070%;font-size:5.20px;color:rgb(64,64,64);font-weight:800;">Discussion during the meeting</div>
+<div class="en-line" contenteditable="true" style="left:18.2158%;top:19.1600%;width:4.0009%;font-size:15.05px;color:rgb(255,255,255);font-weight:800;">PDT</div>
+<div class="en-line" contenteditable="true" style="left:16.7444%;top:21.7822%;width:7.4714%;font-size:12.36px;color:rgb(255,255,255);font-weight:800;">Prepare DCP</div>
+<div class="en-line" contenteditable="true" style="left:18.2611%;top:24.3600%;width:3.3750%;font-size:15.05px;color:rgb(255,255,255);font-weight:800;">Docs</div>
+<div class="en-line" contenteditable="true" style="left:33.8131%;top:16.8489%;width:7.8398%;font-size:8.92px;color:rgb(255,255,255);font-weight:800;">IPMT preparation</div>
+<div class="en-line" contenteditable="true" style="left:32.9668%;top:19.4267%;width:10.1250%;font-size:6.58px;color:rgb(255,255,255);font-weight:700;">Read the material in advance</div>
+<div class="en-line" contenteditable="true" style="left:31.8926%;top:24.2267%;width:13.0254%;font-size:9.12px;color:rgb(255,255,255);font-weight:800;">PDT communicates with IPMT</div>
+<div class="en-line" contenteditable="true" style="left:32.9670%;top:26.8489%;width:10.1250%;font-size:6.83px;color:rgb(255,255,255);font-weight:700;">Prepare reporting materials</div>
+<div class="en-line" contenteditable="true" style="left:55.3606%;top:18.8044%;width:18.7734%;font-size:9.76px;color:rgb(0,0,0);font-weight:800;">Decision Review Point (DCP) meeting</div>
+<div class="en-line" contenteditable="true" style="left:50.6488%;top:22.4044%;width:3.4989%;font-size:15.05px;color:rgb(255,255,255);font-weight:800;">PDT</div>
+<div class="en-line" contenteditable="true" style="left:49.4446%;top:24.9822%;width:6.7500%;font-size:8.78px;color:rgb(255,255,255);font-weight:800;">Manager report</div>
+<div class="en-line" contenteditable="true" style="left:58.8022%;top:22.4044%;width:3.3750%;font-size:8.78px;color:rgb(255,255,255);font-weight:800;">discuss</div>
+<div class="en-line" contenteditable="true" style="left:58.8022%;top:24.9822%;width:3.3750%;font-size:12.29px;color:rgb(255,255,255);font-weight:800;">reply</div>
+<div class="en-line" contenteditable="true" style="left:67.6783%;top:22.4933%;width:6.7500%;font-size:8.78px;color:rgb(255,255,255);font-weight:800;">make decisions</div>
+<div class="en-line" contenteditable="true" style="left:65.1001%;top:25.1337%;width:13.7109%;font-size:8.61px;color:rgb(255,255,255);font-weight:700;">(continue/terminate/redirect)</div>
+<div class="en-line" contenteditable="true" style="left:86.1851%;top:20.4933%;width:3.3750%;font-size:12.29px;color:rgb(255,255,255);font-weight:800;">track</div>
+<div class="en-line" contenteditable="true" style="left:84.9351%;top:23.0711%;width:6.7500%;font-size:6.83px;color:rgb(255,255,255);font-weight:800;">Decision execution</div>
+<div class="en-line" contenteditable="true" style="left:80.9002%;top:35.3378%;width:7.5070%;font-size:5.20px;color:rgb(64,64,64);font-weight:800;">Follow up after the meeting</div></div>
+</section><section class="slide translated-slide" id="page-12" data-page="12">
+  <div class="page-label">Page 12</div>
+  <img class="slide-svg source-img" src="assets/page-12.svg" alt="Page 12" loading="lazy" />
+  <div class="english-layer"><div class="en-line" contenteditable="true" style="left:37.6541%;top:20.7111%;width:1.7550%;font-size:22.80px;color:rgb(255,255,255);font-weight:700;">+</div>
+<div class="en-line" contenteditable="true" style="left:12.7247%;top:5.8167%;width:72.3704%;font-size:20.91px;color:rgb(255,255,255);font-weight:700;">Intelligent meeting minutes: Let every meeting be summarized as</div>
+<div class="en-line" contenteditable="true" style="left:57.2207%;top:85.5237%;width:7.8750%;font-size:9.56px;color:rgb(255,255,255);font-weight:700;">Meeting context</div>
+<div class="en-line" contenteditable="true" style="left:79.5630%;top:85.5681%;width:20.4370%;font-size:7.40px;color:rgb(255,255,255);font-weight:700;">Ask AI to understand the key points I care about in the meeting</div></div>
+</section><section class="slide translated-slide" id="page-13" data-page="13">
+  <div class="page-label">Page 13</div>
+  <img class="slide-svg source-img" src="assets/page-13.svg" alt="Page 13" loading="lazy" />
+  <div class="english-layer"><div class="en-line" contenteditable="true" style="left:3.0883%;top:12.4185%;width:44.6475%;font-size:17.29px;color:rgb(255,255,255);font-weight:700;">Xiaopeng: &quot;Press down&quot; for inefficient meetings</div>
+<div class="en-line" contenteditable="true" style="left:3.0883%;top:18.6851%;width:44.6472%;font-size:18.47px;color:rgb(255,255,255);font-weight:700;">“Improving” the efficiency of value creation</div>
+<div class="en-line" contenteditable="true" style="left:9.8855%;top:38.9037%;width:29.7858%;font-size:7.86px;color:rgb(255,255,255);font-weight:700;">Improve meeting efficiency by 25% and short meetings by more than 70%</div>
+<div class="en-line" contenteditable="true" style="left:5.1551%;top:52.0185%;width:18.1632%;font-size:11.40px;color:rgb(255,255,255);font-weight:700;">AI meeting minutes exceed 80%</div>
+<div class="en-line" contenteditable="true" style="left:22.6562%;top:51.4348%;width:19.6875%;font-size:5.88px;color:rgb(255,255,255);font-weight:700;">Meeting minutes are automatically associated with to-do items</div>
+<div class="en-line" contenteditable="true" style="left:22.6758%;top:64.5459%;width:19.6348%;font-size:8.12px;color:rgb(255,255,255);font-weight:700;">4.5 million cloud documents created annually</div>
+<div class="en-line" contenteditable="true" style="left:6.9647%;top:64.6348%;width:13.2635%;font-size:17.25px;color:rgb(255,255,255);font-weight:700;">Hardly use PPT</div>
+<div class="en-line" contenteditable="true" style="left:9.3679%;top:25.5319%;width:31.5000%;font-size:10.43px;color:rgb(255,255,255);font-weight:700;">The benefits Feishu smart conference brings to Xiaopeng</div>
+<div class="en-line" contenteditable="true" style="left:4.6801%;top:7.0793%;width:7.8750%;font-size:5.51px;color:rgb(255,255,255);font-weight:800;">Improve meeting efficiency</div></div>
+</section><section class="slide translated-slide" id="page-14" data-page="14">
+  <div class="page-label">Page 14</div>
+  <img class="slide-svg source-img" src="assets/page-14.svg" alt="Page 14" loading="lazy" />
+  <div class="english-layer"><div class="en-line" contenteditable="true" style="left:11.4648%;top:10.4594%;width:88.5352%;font-size:29.80px;color:rgb(255,255,255);font-weight:700;">Miniso, Midea Group, BYD, and Xiaopeng are all “cutting” PPT</div>
+<div class="en-line" contenteditable="true" style="left:7.7578%;top:37.5185%;width:28.1250%;font-size:14.63px;color:rgb(143,149,158);font-weight:700;">Recently, many groups have released</div>
+<div class="en-line" contenteditable="true" style="left:7.7578%;top:44.1852%;width:28.1250%;font-size:11.64px;color:rgb(143,149,158);font-weight:700;">In order to &quot;simplify communication, improve</div>
+<div class="en-line" contenteditable="true" style="left:7.7578%;top:50.8518%;width:28.1250%;font-size:17.66px;color:rgb(143,149,158);font-weight:700;">&quot;Efficiency&quot; as the core goal</div>
+<div class="en-line" contenteditable="true" style="left:7.7578%;top:57.5185%;width:28.7438%;font-size:7.58px;color:rgb(143,149,158);font-weight:700;">The Ministry of Education issued a notice clearly requesting that the</div>
+<div class="en-line" contenteditable="true" style="left:7.7578%;top:64.1852%;width:27.7734%;font-size:14.04px;color:rgb(143,149,158);font-weight:700;">The use of PPT in internal processes</div>
+<div class="en-line" contenteditable="true" style="left:7.7578%;top:70.8518%;width:28.1250%;font-size:11.38px;color:rgb(143,149,158);font-weight:700;">use it extensively and implement many precise</div>
+<div class="en-line" contenteditable="true" style="left:7.7578%;top:77.5185%;width:11.2500%;font-size:12.80px;color:rgb(143,149,158);font-weight:700;">Simple measures.</div>
+<div class="en-line" contenteditable="true" style="left:38.5023%;top:27.3108%;width:61.4977%;font-size:13.90px;color:rgb(255,255,255);font-weight:700;">Ye Guofu, founder of Miniso: Let simplicity become our soul and strictly prohibit everything</div>
+<div class="en-line" contenteditable="true" style="left:38.5023%;top:31.7120%;width:61.4977%;font-size:10.40px;color:rgb(255,255,255);font-weight:700;">Formalism, simplifying communication methods, holding fewer meetings, holding short meetings, and holding useful meetings.</div>
+<div class="en-line" contenteditable="true" style="left:38.8965%;top:48.9997%;width:61.1035%;font-size:13.10px;color:rgb(255,255,255);font-weight:700;">Fang Hongbo, Chairman of Midea Group: Anything that is not user-centered and business-oriented</div>
+<div class="en-line" contenteditable="true" style="left:38.8965%;top:53.3564%;width:61.1035%;font-size:12.22px;color:rgb(255,255,255);font-weight:700;">Work that is centered, not frontline-centered, does not generate value, and does not increase income</div>
+<div class="en-line" contenteditable="true" style="left:38.8965%;top:57.4453%;width:46.4590%;font-size:10.57px;color:rgb(255,255,255);font-weight:700;">They are all performance tasks and require decisive simplification by all staff.</div>
+<div class="en-line" contenteditable="true" style="left:38.9855%;top:72.6886%;width:61.0145%;font-size:11.94px;color:rgb(255,255,255);font-weight:700;">Yang Dongsheng, general manager of BYD Intelligent Driving: We promote tools, such as introducing flying</div>
+<div class="en-line" contenteditable="true" style="left:38.9855%;top:77.0898%;width:61.0145%;font-size:14.68px;color:rgb(255,255,255);font-weight:700;">This book saves you from writing PPT and guides you to use Excel to compare plans.</div>
+<div class="en-line" contenteditable="true" style="left:38.9855%;top:81.1342%;width:33.5380%;font-size:14.89px;color:rgb(255,255,255);font-weight:700;">I hope the engineer&#x27;s time is not wasted.</div>
+<div class="en-line" contenteditable="true" style="left:74.3392%;top:90.1556%;width:25.6608%;font-size:11.40px;color:rgb(143,149,158);font-weight:700;">News source: Jimu News, Jiemian News, Late Auto</div></div>
+</section><section class="slide translated-slide" id="page-15" data-page="15">
+  <div class="page-label">Page 15</div>
+  <img class="slide-svg source-img" src="assets/page-15.svg" alt="Page 15" loading="lazy" />
+  <div class="english-layer"><div class="en-line" contenteditable="true" style="left:3.6673%;top:6.3056%;width:4.0781%;font-size:18.56px;color:rgb(255,255,255);font-weight:700;">from</div>
+<div class="en-line" contenteditable="true" style="left:20.5293%;top:6.3056%;width:4.0781%;font-size:12.37px;color:rgb(255,255,255);font-weight:700;">arrive</div>
+<div class="en-line" contenteditable="true" style="left:37.3913%;top:6.3056%;width:31.3950%;font-size:22.86px;color:rgb(255,255,255);font-weight:700;">, let talents’ creativity</div>
+<div class="en-line" contenteditable="true" style="left:10.4248%;top:18.4370%;width:89.5752%;font-size:10.96px;color:rgb(32,98,255);font-weight:700;">All employees’ knowledge can be accumulated online, organizational information can be accessed at any time, and the experience of creating hot products can be replicated.</div>
+<div class="en-line" contenteditable="true" style="left:34.2400%;top:30.9611%;width:18.7031%;font-size:5.58px;color:rgb(255,255,255);font-weight:700;">Online knowledge base: People can find knowledge conveniently</div>
+<div class="en-line" contenteditable="true" style="left:57.0495%;top:88.7111%;width:13.1484%;font-size:21.76px;color:rgb(4,194,172);font-weight:700;">80% problem</div>
+<div class="en-line" contenteditable="true" style="left:57.3764%;top:93.8933%;width:12.0231%;font-size:8.75px;color:rgb(255,255,255);font-weight:700;">Robot Intelligent Answers</div>
+<div class="en-line" contenteditable="true" style="left:71.2920%;top:88.4167%;width:8.1557%;font-size:25.65px;color:rgb(4,194,172);font-weight:700;">3000</div>
+<div class="en-line" contenteditable="true" style="left:69.4079%;top:93.8933%;width:13.7457%;font-size:8.63px;color:rgb(255,255,255);font-weight:700;">Each agent supports employees</div>
+<div class="en-line" contenteditable="true" style="left:35.8770%;top:53.0499%;width:14.3789%;font-size:5.34px;color:rgb(255,255,255);font-weight:700;">Dictionary: Let knowledge proactively find people</div>
+<div class="en-line" contenteditable="true" style="left:9.5438%;top:38.4263%;width:1.6172%;font-size:5.20px;color:rgb(0,0,0);font-weight:700;">Fun Print: Preparations for the 2024 Chengdu Metropolitan Exhibition</div>
+<div class="en-line" contenteditable="true" style="left:17.3420%;top:69.6259%;width:14.0625%;font-size:5.20px;color:rgb(255,255,255);font-weight:700;">Discuss clearly, address the issue, not the person</div>
+<div class="en-line" contenteditable="true" style="left:3.9325%;top:69.6259%;width:12.6562%;font-size:5.20px;color:rgb(255,255,255);font-weight:700;">Tasks to be done, responsibilities assigned to people</div>
+<div class="en-line" contenteditable="true" style="left:22.9681%;top:45.3593%;width:8.4375%;font-size:5.20px;color:rgb(255,255,255);font-weight:700;">Multi-person collaborative editing</div>
+<div class="en-line" contenteditable="true" style="left:6.2344%;top:32.3370%;width:18.2812%;font-size:6.05px;color:rgb(255,255,255);font-weight:700;">One project, one group, one document, make a difference</div></div>
+</section><section class="slide translated-slide" id="page-16" data-page="16">
+  <div class="page-label">Page 16</div>
+  <img class="slide-svg source-img" src="assets/page-16.svg" alt="Page 16" loading="lazy" />
+  <div class="english-layer"><div class="en-line" contenteditable="true" style="left:5.4007%;top:6.8617%;width:74.4629%;font-size:15.76px;color:rgb(242,242,242);font-weight:700;">Collaboration is precipitation: personal assets become organizational knowledge assets</div>
+<div class="en-line" contenteditable="true" style="left:76.6703%;top:23.7097%;width:13.0080%;font-size:13.93px;color:rgb(255,255,255);font-weight:700;">knowledge blogger</div>
+<div class="en-line" contenteditable="true" style="left:33.7228%;top:45.3997%;width:19.4593%;font-size:15.40px;color:rgb(13,113,255);font-weight:700;">28.77 million documents</div>
+<div class="en-line" contenteditable="true" style="left:33.7228%;top:50.5997%;width:18.3869%;font-size:18.63px;color:rgb(13,113,255);font-weight:700;">117 million reads</div>
+<div class="en-line" contenteditable="true" style="left:33.7228%;top:55.9775%;width:17.6837%;font-size:17.88px;color:rgb(13,113,255);font-weight:700;">1.63 million likes</div>
+<div class="en-line" contenteditable="true" style="left:33.7228%;top:61.3553%;width:19.2483%;font-size:15.93px;color:rgb(13,113,255);font-weight:700;">11.01 million comments</div>
+<div class="en-line" contenteditable="true" style="left:14.6560%;top:33.1704%;width:35.9293%;font-size:12.11px;color:rgb(242,242,242);font-weight:700;">Organizations build up the Himalayas one after another</div>
+<div class="en-line" contenteditable="true" style="left:73.8806%;top:30.0242%;width:4.6933%;font-size:14.90px;color:rgb(242,242,242);font-weight:700;">blog</div></div>
+</section><section class="slide translated-slide" id="page-17" data-page="17">
+  <div class="page-label">Page 17</div>
+  <img class="slide-svg source-img" src="assets/page-17.svg" alt="Page 17" loading="lazy" />
+  <div class="english-layer"><div class="en-line" contenteditable="true" style="left:6.8958%;top:5.7962%;width:59.2196%;font-size:16.33px;color:rgb(255,255,255);font-weight:700;">Enterprise-native AI: Knowledge Q&amp;A accelerates knowledge transfer</div>
+<div class="en-line" contenteditable="true" style="left:75.5323%;top:41.7096%;width:18.6680%;font-size:8.71px;color:rgb(248,251,254);font-weight:700;">Mark the source with evidence to follow</div>
+<div class="en-line" contenteditable="true" style="left:76.6130%;top:62.3763%;width:15.7500%;font-size:9.89px;color:rgb(248,251,254);font-weight:700;">Support multiple data sources</div>
+<div class="en-line" contenteditable="true" style="left:74.0811%;top:76.5378%;width:25.9189%;font-size:7.77px;color:rgb(191,191,191);font-weight:700;">Message/Document/Knowledge Base/Cloud Disk/Dictionary/Service Desk…</div>
+<div class="en-line" contenteditable="true" style="left:76.5666%;top:82.9541%;width:15.7500%;font-size:9.89px;color:rgb(248,251,254);font-weight:700;">Support multi-model switching</div>
+<div class="en-line" contenteditable="true" style="left:75.7854%;top:88.8489%;width:17.8594%;font-size:12.04px;color:rgb(191,191,191);font-weight:700;">Bean bag, DeepSeek R1, etc.</div>
+<div class="en-line" contenteditable="true" style="left:79.0666%;top:54.1985%;width:9.0000%;font-size:9.10px;color:rgb(248,251,254);font-weight:700;">Pictures and texts</div>
+<div class="en-line" contenteditable="true" style="left:75.5398%;top:19.8430%;width:18.6680%;font-size:5.20px;color:rgb(248,251,254);font-weight:700;">Ask questions at any time and the answers will come directly to you</div></div>
+</section><section class="slide translated-slide" id="page-18" data-page="18">
+  <div class="page-label">Page 18</div>
+  <img class="slide-svg source-img" src="assets/page-18.svg" alt="Page 18" loading="lazy" />
+  <div class="english-layer"><div class="en-line" contenteditable="true" style="left:67.4027%;top:34.1131%;width:30.8136%;font-size:12.47px;color:rgb(0,0,0);font-weight:700;">Feishu’s airport advertising spending in 2024</div>
+<div class="en-line" contenteditable="true" style="left:67.4027%;top:37.8020%;width:13.7633%;font-size:11.93px;color:rgb(0,0,0);font-weight:700;">How much did it cost?</div>
+<div class="en-line" contenteditable="true" style="left:32.5645%;top:34.1131%;width:30.8136%;font-size:12.47px;color:rgb(0,0,0);font-weight:700;">Feishu’s airport advertising spending in 2024</div>
+<div class="en-line" contenteditable="true" style="left:32.5645%;top:37.8020%;width:13.7632%;font-size:11.93px;color:rgb(0,0,0);font-weight:700;">How much did it cost?</div>
+<div class="en-line" contenteditable="true" style="left:8.4508%;top:50.1997%;width:17.1394%;font-size:16.42px;color:rgb(255,255,255);font-weight:700;">For different roles</div>
+<div class="en-line" contenteditable="true" style="left:6.3284%;top:54.9997%;width:22.8697%;font-size:14.36px;color:rgb(255,255,255);font-weight:700;">Provide the safest experience</div></div>
+</section><section class="slide translated-slide" id="page-19" data-page="19">
+  <div class="page-label">Page 19</div>
+  <img class="slide-svg source-img" src="assets/page-19.svg" alt="Page 19" loading="lazy" />
+  <div class="english-layer"><div class="en-line" contenteditable="true" style="left:26.3281%;top:5.2173%;width:52.0333%;font-size:13.16px;color:rgb(255,255,255);font-weight:700;">Management uses Feishu: to master the internal affairs of the enterprise</div>
+<div class="en-line" contenteditable="true" style="left:36.5707%;top:23.0067%;width:22.7812%;font-size:15.36px;color:rgb(127,127,127);font-weight:700;">How is this customer doing?</div>
+<div class="en-line" contenteditable="true" style="left:42.9915%;top:36.2067%;width:10.1250%;font-size:11.52px;color:rgb(255,255,255);font-weight:700;">Customer Profile</div>
+<div class="en-line" contenteditable="true" style="left:42.9915%;top:45.5844%;width:10.1250%;font-size:15.36px;color:rgb(255,255,255);font-weight:700;">Order status</div>
+<div class="en-line" contenteditable="true" style="left:42.9915%;top:54.9622%;width:10.1250%;font-size:9.22px;color:rgb(255,255,255);font-weight:700;">Depth of cooperation</div>
+<div class="en-line" contenteditable="true" style="left:43.0001%;top:64.2956%;width:10.1250%;font-size:9.22px;color:rgb(255,255,255);font-weight:700;">Cooperation progress</div>
+<div class="en-line" contenteditable="true" style="left:42.9915%;top:73.6733%;width:10.1250%;font-size:15.36px;color:rgb(255,255,255);font-weight:700;">Service team</div>
+<div class="en-line" contenteditable="true" style="left:41.1310%;top:82.5178%;width:15.1875%;font-size:6.43px;color:rgb(255,255,255);font-weight:700;">Aggregate information from multiple parties</div>
+<div class="en-line" contenteditable="true" style="left:9.9733%;top:24.9904%;width:29.5313%;font-size:6.56px;color:rgb(255,255,255);font-weight:700;">Manager asks questions - many people in the team look for information separately -</div>
+<div class="en-line" contenteditable="true" style="left:9.9733%;top:28.1459%;width:26.5781%;font-size:8.64px;color:rgb(255,255,255);font-weight:700;">Read and organize key points separately - summary report</div>
+<div class="en-line" contenteditable="true" style="left:4.2922%;top:82.3342%;width:25.7863%;font-size:13.41px;color:rgb(255,255,255);font-weight:700;">Maximum single content sorting time</div></div>
+</section><section class="slide translated-slide" id="page-20" data-page="20">
+  <div class="page-label">Page 20</div>
+  <img class="slide-svg source-img" src="assets/page-20.svg" alt="Page 20" loading="lazy" />
+  <div class="english-layer"><div class="en-line" contenteditable="true" style="left:29.1500%;top:38.2682%;width:26.4454%;font-size:30.09px;color:rgb(255,255,255);font-weight:800;">Deep integration</div>
+<div class="en-line" contenteditable="true" style="left:21.3833%;top:53.0681%;width:6.1875%;font-size:37.55px;color:rgb(255,255,255);font-weight:800;">let</div>
+<div class="en-line" contenteditable="true" style="left:50.4458%;top:53.0681%;width:43.3125%;font-size:22.53px;color:rgb(255,255,255);font-weight:800;">Transform into business singularity</div></div>
+</section><section class="slide translated-slide" id="page-21" data-page="21">
+  <div class="page-label">Page 21</div>
+  <img class="slide-svg source-img" src="assets/page-21.svg" alt="Page 21" loading="lazy" />
+  <div class="english-layer"><div class="en-line" contenteditable="true" style="left:12.4196%;top:16.8687%;width:87.5804%;font-size:9.68px;color:rgb(255,255,255);font-weight:700;">Enterprises should start from their own situation, and people who understand technology and people who understand business should look for high-quality scenarios from top to bottom and bottom to top.</div>
+<div class="en-line" contenteditable="true" style="left:4.9676%;top:6.5722%;width:13.1838%;font-size:26.67px;color:rgb(255,255,255);font-weight:700;">Feishuzai</div>
+<div class="en-line" contenteditable="true" style="left:36.7514%;top:6.5722%;width:32.7663%;font-size:22.09px;color:rgb(255,255,255);font-weight:700;">Already accumulated a batch</div>
+<div class="en-line" contenteditable="true" style="left:12.8807%;top:24.7365%;width:7.9807%;font-size:10.38px;color:rgb(255,255,255);font-weight:700;">R&amp;D management</div>
+<div class="en-line" contenteditable="true" style="left:33.9731%;top:24.7365%;width:13.9927%;font-size:6.88px;color:rgb(255,255,255);font-weight:700;">Manufacturing supply chain management</div>
+<div class="en-line" contenteditable="true" style="left:58.0343%;top:24.8254%;width:11.9887%;font-size:6.82px;color:rgb(255,255,255);font-weight:700;">Sales and after-sales management</div>
+<div class="en-line" contenteditable="true" style="left:82.8376%;top:24.8254%;width:7.9807%;font-size:7.65px;color:rgb(255,255,255);font-weight:700;">Business management</div></div>
+</section><section class="slide translated-slide" id="page-22" data-page="22">
+  <div class="page-label">Page 22</div>
+  <img class="slide-svg source-img" src="assets/page-22.svg" alt="Page 22" loading="lazy" />
+  <div class="english-layer"><div class="en-line" contenteditable="true" style="left:4.1065%;top:6.4641%;width:57.1641%;font-size:16.52px;color:rgb(255,255,255);font-weight:700;">R&amp;D project management team unifies business management process</div>
+<div class="en-line" contenteditable="true" style="left:3.4023%;top:12.0733%;width:50.6250%;font-size:12.29px;color:rgb(255,255,255);font-weight:800;">Standardization, visualization and automation of &quot;value&quot; project management</div>
+<div class="en-line" contenteditable="true" style="left:9.6167%;top:41.5333%;width:21.7963%;font-size:9.68px;color:rgb(255,255,255);font-weight:700;">Project nodes are split based on workflow</div>
+<div class="en-line" contenteditable="true" style="left:52.0294%;top:41.5333%;width:32.7647%;font-size:8.06px;color:rgb(255,255,255);font-weight:700;">Process deliverables, tasks, changes, etc. are entered following the nodes</div>
+<div class="en-line" contenteditable="true" style="left:7.5977%;top:25.0889%;width:26.2622%;font-size:6.64px;color:rgb(105,110,114);font-weight:700;">Separate tasks and processes and distribute them across multiple systems</div>
+<div class="en-line" contenteditable="true" style="left:10.3897%;top:27.8889%;width:18.7136%;font-size:6.95px;color:rgb(105,110,114);font-weight:700;">Allocation and management of project task process</div>
+<div class="en-line" contenteditable="true" style="left:74.1809%;top:25.0889%;width:25.8191%;font-size:7.91px;color:rgb(105,110,114);font-weight:700;">Project management process deliverables cannot be archived uniformly.</div>
+<div class="en-line" contenteditable="true" style="left:78.5819%;top:27.8889%;width:16.8855%;font-size:5.20px;color:rgb(105,110,114);font-weight:700;">Not conducive to the accumulation of knowledge and experience</div>
+<div class="en-line" contenteditable="true" style="left:51.2273%;top:25.0889%;width:28.1007%;font-size:8.97px;color:rgb(105,110,114);font-weight:700;">Project process changes and abnormal task release records</div>
+<div class="en-line" contenteditable="true" style="left:52.6726%;top:27.8889%;width:24.1978%;font-size:8.31px;color:rgb(105,110,114);font-weight:700;">Not related to the main process, affecting timeliness</div>
+<div class="en-line" contenteditable="true" style="left:30.1563%;top:25.0889%;width:24.5046%;font-size:8.26px;color:rgb(105,110,114);font-weight:700;">Records of working hours, breakdown of key tasks, etc.</div>
+<div class="en-line" contenteditable="true" style="left:32.2972%;top:27.8889%;width:18.7136%;font-size:6.81px;color:rgb(105,110,114);font-weight:700;">Separation of input and project management systems</div>
+<div class="en-line" contenteditable="true" style="left:33.4307%;top:18.9576%;width:50.2192%;font-size:8.31px;color:rgb(255,255,255);font-weight:700;">Before: The main process and key elements of the project are not unified, and quality is difficult to control.</div>
+<div class="en-line" contenteditable="true" style="left:27.2336%;top:92.4687%;width:70.1888%;font-size:10.22px;color:rgb(255,255,255);font-weight:700;">After: Unify and standardize what project members should know and do, and the PMO can accurately identify progress and risks.</div>
+<div class="en-line" contenteditable="true" style="left:80.6543%;top:41.5333%;width:14.4840%;font-size:7.13px;color:rgb(255,255,255);font-weight:700;">Real-time archiving ledger management</div>
+<div class="en-line" contenteditable="true" style="left:30.1695%;top:41.5333%;width:23.6243%;font-size:6.62px;color:rgb(255,255,255);font-weight:700;">Each node corresponds to the responsible person and related tasks</div>
+<div class="en-line" contenteditable="true" style="left:6.4345%;top:1.0272%;width:4.3593%;font-size:11.29px;color:rgb(255,255,255);font-weight:800;">1. R&amp;D</div>
+<div class="en-line" contenteditable="true" style="left:12.7367%;top:1.2050%;width:4.3418%;font-size:6.08px;color:rgb(255,255,255);font-weight:700;">2. Production</div>
+<div class="en-line" contenteditable="true" style="left:25.4660%;top:1.2050%;width:4.3418%;font-size:9.88px;color:rgb(255,255,255);font-weight:700;">4. Sales</div>
+<div class="en-line" contenteditable="true" style="left:31.9275%;top:1.2050%;width:4.3418%;font-size:7.90px;color:rgb(255,255,255);font-weight:700;">5. Service</div>
+<div class="en-line" contenteditable="true" style="left:18.5154%;top:1.2050%;width:5.9237%;font-size:7.19px;color:rgb(255,255,255);font-weight:700;">3. Supply Chain</div></div>
+</section><section class="slide translated-slide" id="page-23" data-page="23">
+  <div class="page-label">Page 23</div>
+  <img class="slide-svg source-img" src="assets/page-23.svg" alt="Page 23" loading="lazy" />
+  <div class="english-layer"><div class="en-line" contenteditable="true" style="left:8.5897%;top:17.2963%;width:16.8750%;font-size:13.96px;color:rgb(255,255,255);font-weight:700;">Project resource query</div>
+<div class="en-line" contenteditable="true" style="left:41.4146%;top:17.2963%;width:16.8750%;font-size:10.24px;color:rgb(255,255,255);font-weight:700;">Proactive reporting of defects</div>
+<div class="en-line" contenteditable="true" style="left:75.9243%;top:17.2963%;width:16.8750%;font-size:13.96px;color:rgb(255,255,255);font-weight:700;">Automatic risk warning</div>
+<div class="en-line" contenteditable="true" style="left:13.6517%;top:7.1644%;width:63.1414%;font-size:16.66px;color:rgb(242,242,242);font-weight:800;">Help R&amp;D project management teams unify business management processes</div>
+<div class="en-line" contenteditable="true" style="left:7.0921%;top:8.8219%;width:5.6779%;font-size:18.63px;color:rgb(255,255,255);font-weight:700;">R&amp;D</div>
+<div class="en-line" contenteditable="true" style="left:6.4345%;top:1.0272%;width:4.3593%;font-size:11.29px;color:rgb(255,255,255);font-weight:800;">1. R&amp;D</div>
+<div class="en-line" contenteditable="true" style="left:12.7367%;top:1.2050%;width:4.3418%;font-size:6.08px;color:rgb(255,255,255);font-weight:700;">2. Production</div>
+<div class="en-line" contenteditable="true" style="left:25.4660%;top:1.2050%;width:4.3418%;font-size:9.88px;color:rgb(255,255,255);font-weight:700;">4. Sales</div>
+<div class="en-line" contenteditable="true" style="left:31.9275%;top:1.2050%;width:4.3418%;font-size:7.90px;color:rgb(255,255,255);font-weight:700;">5. Service</div>
+<div class="en-line" contenteditable="true" style="left:18.5154%;top:1.2050%;width:5.9237%;font-size:7.19px;color:rgb(255,255,255);font-weight:700;">3. Supply Chain</div></div>
+</section><section class="slide translated-slide" id="page-24" data-page="24">
+  <div class="page-label">Page 24</div>
+  <img class="slide-svg source-img" src="assets/page-24.svg" alt="Page 24" loading="lazy" />
+  <div class="english-layer"><div class="en-line" contenteditable="true" style="left:5.7281%;top:7.2167%;width:82.5441%;font-size:15.49px;color:rgb(255,255,255);font-weight:700;">Organize teams around business processes to ensure effective investment of talent from end to end</div>
+<div class="en-line" contenteditable="true" style="left:90.5115%;top:0.8185%;width:7.8750%;font-size:7.55px;color:rgb(255,255,255);font-weight:700;">matrix organization</div>
+<div class="en-line" contenteditable="true" style="left:11.4488%;top:19.6687%;width:2.2500%;font-size:10.24px;color:rgb(255,255,255);font-weight:700;">from</div>
+<div class="en-line" contenteditable="true" style="left:13.1546%;top:19.6687%;width:6.8553%;font-size:12.48px;color:rgb(14,216,186);font-weight:700;">Functional</div>
+<div class="en-line" contenteditable="true" style="left:18.2717%;top:19.6687%;width:6.8553%;font-size:10.40px;color:rgb(255,255,255);font-weight:700;">organized to</div>
+<div class="en-line" contenteditable="true" style="left:23.3889%;top:19.6687%;width:6.8553%;font-size:11.35px;color:rgb(14,216,186);font-weight:700;">matrix type</div>
+<div class="en-line" contenteditable="true" style="left:28.5061%;top:19.6687%;width:4.5526%;font-size:10.36px;color:rgb(255,255,255);font-weight:700;">organize</div>
+<div class="en-line" contenteditable="true" style="left:31.5835%;top:37.6778%;width:3.8087%;font-size:5.20px;color:rgb(255,255,255);font-weight:700;">Customer demand 1</div>
+<div class="en-line" contenteditable="true" style="left:31.5769%;top:40.6111%;width:3.8281%;font-size:5.20px;color:rgb(255,255,255);font-weight:700;">Customer demand 2</div>
+<div class="en-line" contenteditable="true" style="left:25.2754%;top:37.6778%;width:2.1212%;font-size:5.20px;color:rgb(255,255,255);font-weight:700;">Process 1</div>
+<div class="en-line" contenteditable="true" style="left:25.2689%;top:40.5222%;width:2.1406%;font-size:5.20px;color:rgb(255,255,255);font-weight:700;">Process 2</div>
+<div class="en-line" contenteditable="true" style="left:44.4723%;top:19.6687%;width:55.5277%;font-size:7.64px;color:rgb(255,255,255);font-weight:700;">Flexibly form teams according to business processes, adjust the structure in a timely manner, mobilize and supplement talents, and achieve closed-loop process performance</div>
+<div class="en-line" contenteditable="true" style="left:40.4086%;top:39.3185%;width:1.5007%;font-size:15.20px;color:rgb(247,247,247);font-weight:700;">&gt;</div>
+<div class="en-line" contenteditable="true" style="left:5.9458%;top:45.8898%;width:0.5414%;font-size:9.86px;color:rgb(255,255,255);font-weight:700;">•</div>
+<div class="en-line" contenteditable="true" style="left:7.3520%;top:46.0050%;width:7.9455%;font-size:5.20px;color:rgb(255,255,255);font-weight:700;">Specialized division of labor</div>
+<div class="en-line" contenteditable="true" style="left:5.9458%;top:48.2898%;width:0.5414%;font-size:9.86px;color:rgb(255,255,255);font-weight:700;">•</div>
+<div class="en-line" contenteditable="true" style="left:7.3520%;top:48.4050%;width:9.4572%;font-size:5.94px;color:rgb(255,255,255);font-weight:700;">Comprehensive balance ability</div>
+<div class="en-line" contenteditable="true" style="left:5.9458%;top:50.5120%;width:0.5414%;font-size:9.86px;color:rgb(255,255,255);font-weight:700;">•</div>
+<div class="en-line" contenteditable="true" style="left:7.3520%;top:50.6272%;width:5.9415%;font-size:6.01px;color:rgb(255,255,255);font-weight:700;">U-shaped structure</div>
+<div class="en-line" contenteditable="true" style="left:22.4108%;top:45.8898%;width:0.5414%;font-size:9.86px;color:rgb(255,255,255);font-weight:700;">•</div>
+<div class="en-line" contenteditable="true" style="left:23.8171%;top:46.0050%;width:13.6410%;font-size:6.37px;color:rgb(255,255,255);font-weight:700;">Deliver customer value more effectively</div>
+<div class="en-line" contenteditable="true" style="left:22.4108%;top:48.2898%;width:0.5414%;font-size:9.86px;color:rgb(255,255,255);font-weight:700;">•</div>
+<div class="en-line" contenteditable="true" style="left:23.8171%;top:48.4050%;width:9.1057%;font-size:5.72px;color:rgb(255,255,255);font-weight:700;">Dynamic adjustment capability</div>
+<div class="en-line" contenteditable="true" style="left:22.4108%;top:50.5120%;width:0.5414%;font-size:9.86px;color:rgb(255,255,255);font-weight:700;">•</div>
+<div class="en-line" contenteditable="true" style="left:23.8171%;top:50.6272%;width:16.6645%;font-size:7.58px;color:rgb(255,255,255);font-weight:700;">Systematic process design and management</div>
+<div class="en-line" contenteditable="true" style="left:47.0453%;top:55.6687%;width:13.7633%;font-size:10.89px;color:rgb(255,255,255);font-weight:700;">Talent supply on demand</div>
+<div class="en-line" contenteditable="true" style="left:43.7112%;top:60.6111%;width:0.5906%;font-size:10.75px;color:rgb(255,255,255);font-weight:700;">•</div>
+<div class="en-line" contenteditable="true" style="left:46.0549%;top:60.7333%;width:18.5625%;font-size:6.90px;color:rgb(255,255,255);font-weight:700;">As the first person responsible for business, Gao</div>
+<div class="en-line" contenteditable="true" style="left:46.0549%;top:63.4889%;width:11.8125%;font-size:5.51px;color:rgb(255,255,255);font-weight:700;">Recruit the talent you need efficiently</div>
+<div class="en-line" contenteditable="true" style="left:46.8064%;top:27.9798%;width:13.7633%;font-size:8.08px;color:rgb(255,255,255);font-weight:700;">Organizational Agile Adjustment</div>
+<div class="en-line" contenteditable="true" style="left:43.5557%;top:34.6111%;width:0.5906%;font-size:10.75px;color:rgb(255,255,255);font-weight:700;">•</div>
+<div class="en-line" contenteditable="true" style="left:45.8994%;top:34.7333%;width:18.5625%;font-size:6.26px;color:rgb(255,255,255);font-weight:700;">The functional system is flexibly adjusted to focus on</div>
+<div class="en-line" contenteditable="true" style="left:45.8994%;top:37.5333%;width:18.5625%;font-size:6.03px;color:rgb(255,255,255);font-weight:700;">The combat formation of the process is within the system</div>
+<div class="en-line" contenteditable="true" style="left:45.8994%;top:40.1111%;width:6.7500%;font-size:7.23px;color:rgb(255,255,255);font-weight:700;">Team up on demand</div>
+<div class="en-line" contenteditable="true" style="left:43.6203%;top:45.0111%;width:0.5906%;font-size:10.75px;color:rgb(137,92,255);font-weight:700;">•</div>
+<div class="en-line" contenteditable="true" style="left:45.9641%;top:45.1333%;width:18.3691%;font-size:5.23px;color:rgb(137,92,255);font-weight:700;">AI intelligently recommends institutions based on business needs</div>
+<div class="en-line" contenteditable="true" style="left:45.9641%;top:47.9333%;width:5.0625%;font-size:7.68px;color:rgb(137,92,255);font-weight:700;">Need talents</div>
+<div class="en-line" contenteditable="true" style="left:47.2731%;top:78.6020%;width:13.7632%;font-size:8.08px;color:rgb(255,255,255);font-weight:700;">Process performance closed loop</div>
+<div class="en-line" contenteditable="true" style="left:43.8754%;top:83.7222%;width:0.5906%;font-size:10.75px;color:rgb(255,255,255);font-weight:700;">•</div>
+<div class="en-line" contenteditable="true" style="left:46.2192%;top:83.8444%;width:20.2500%;font-size:7.84px;color:rgb(255,255,255);font-weight:700;">Evaluate performance by project role, function,</div>
+<div class="en-line" contenteditable="true" style="left:46.2192%;top:86.6000%;width:18.5625%;font-size:5.20px;color:rgb(255,255,255);font-weight:700;">Projects are evaluated separately and combined on a proportional basis</div>
+<div class="en-line" contenteditable="true" style="left:46.2192%;top:89.2222%;width:5.0625%;font-size:5.20px;color:rgb(255,255,255);font-weight:700;">combined evaluation</div>
+<div class="en-line" contenteditable="true" style="left:43.6439%;top:68.6556%;width:0.5906%;font-size:10.75px;color:rgb(137,92,255);font-weight:700;">•</div>
+<div class="en-line" contenteditable="true" style="left:45.9877%;top:68.7778%;width:18.3691%;font-size:6.08px;color:rgb(137,92,255);font-weight:700;">AI refines interview key points and effectively obtains</div>
+<div class="en-line" contenteditable="true" style="left:45.9877%;top:71.5778%;width:11.8125%;font-size:5.97px;color:rgb(137,92,255);font-weight:700;">Obtain key information about talents</div>
+<div class="en-line" contenteditable="true" style="left:40.4864%;top:66.7407%;width:1.5007%;font-size:15.20px;color:rgb(247,247,247);font-weight:700;">&gt;</div>
+<div class="en-line" contenteditable="true" style="left:40.4889%;top:85.4074%;width:1.5007%;font-size:15.20px;color:rgb(247,247,247);font-weight:700;">&gt;</div>
+<div class="en-line" contenteditable="true" style="left:67.6784%;top:49.2259%;width:9.8438%;font-size:5.20px;color:rgb(255,255,255);font-weight:700;">Flexible adjustment according to functions</div>
+<div class="en-line" contenteditable="true" style="left:69.3391%;top:73.2704%;width:5.6250%;font-size:6.02px;color:rgb(255,255,255);font-weight:700;">Smart recruitment</div>
+<div class="en-line" contenteditable="true" style="left:85.3821%;top:95.4037%;width:8.4375%;font-size:5.69px;color:rgb(255,255,255);font-weight:700;">process project performance</div>
+<div class="en-line" contenteditable="true" style="left:84.9094%;top:73.1815%;width:9.6680%;font-size:7.33px;color:rgb(255,255,255);font-weight:700;">AI records talent points</div>
+<div class="en-line" contenteditable="true" style="left:82.5065%;top:49.4037%;width:16.8750%;font-size:5.20px;color:rgb(255,255,255);font-weight:700;">Flexible team formation and intelligent selection of people according to the process</div>
+<div class="en-line" contenteditable="true" style="left:68.0765%;top:95.2259%;width:5.6250%;font-size:5.20px;color:rgb(255,255,255);font-weight:700;">functional performance</div>
+<div class="en-line" contenteditable="true" style="left:76.9845%;top:89.6259%;width:5.6250%;font-size:5.20px;color:rgb(255,255,255);font-weight:700;">proportional allocation</div>
+<div class="en-line" contenteditable="true" style="left:6.4345%;top:1.0272%;width:4.3593%;font-size:11.29px;color:rgb(255,255,255);font-weight:800;">1. R&amp;D</div>
+<div class="en-line" contenteditable="true" style="left:12.7367%;top:1.2050%;width:4.3418%;font-size:6.08px;color:rgb(255,255,255);font-weight:700;">2. Production</div>
+<div class="en-line" contenteditable="true" style="left:25.4660%;top:1.2050%;width:4.3418%;font-size:9.88px;color:rgb(255,255,255);font-weight:700;">4. Sales</div>
+<div class="en-line" contenteditable="true" style="left:31.9275%;top:1.2050%;width:4.3418%;font-size:7.90px;color:rgb(255,255,255);font-weight:700;">5. Service</div>
+<div class="en-line" contenteditable="true" style="left:18.5154%;top:1.2050%;width:5.9237%;font-size:7.19px;color:rgb(255,255,255);font-weight:700;">3. Supply Chain</div></div>
+</section><section class="slide translated-slide" id="page-25" data-page="25">
+  <div class="page-label">Page 25</div>
+  <img class="slide-svg source-img" src="assets/page-25.svg" alt="Page 25" loading="lazy" />
+  <div class="english-layer"><div class="en-line" contenteditable="true" style="left:27.3285%;top:81.6978%;width:6.7500%;font-size:13.65px;color:rgb(255,255,255);font-weight:800;">Yang Meng</div>
+<div class="en-line" contenteditable="true" style="left:23.2775%;top:33.7333%;width:27.0000%;font-size:17.55px;color:rgb(255,255,255);font-weight:700;">“Feishu has changed the past</div>
+<div class="en-line" contenteditable="true" style="left:23.2775%;top:39.0667%;width:27.0000%;font-size:20.48px;color:rgb(255,255,255);font-weight:700;">We use multiple software</div>
+<div class="en-line" contenteditable="true" style="left:23.2775%;top:44.4445%;width:27.0000%;font-size:12.60px;color:rgb(255,255,255);font-weight:700;">The state of the combination, what do I</div>
+<div class="en-line" contenteditable="true" style="left:23.2775%;top:49.6444%;width:30.3750%;font-size:21.27px;color:rgb(255,255,255);font-weight:700;">There is a strong feeling,</div>
+<div class="en-line" contenteditable="true" style="left:23.2775%;top:55.0222%;width:27.0000%;font-size:22.80px;color:rgb(255,255,255);font-weight:700;">How do we work</div>
+<div class="en-line" contenteditable="true" style="left:23.2775%;top:60.4000%;width:27.0000%;font-size:22.80px;color:rgb(255,255,255);font-weight:700;">transformed by a tool</div>
+<div class="en-line" contenteditable="true" style="left:23.2775%;top:65.7333%;width:10.1250%;font-size:22.80px;color:rgb(255,255,255);font-weight:700;">. &quot;</div>
+<div class="en-line" contenteditable="true" style="left:25.4592%;top:11.5852%;width:59.6255%;font-size:24.12px;color:rgb(242,242,242);font-weight:700;">Anker Innovation: Make all business processes</div>
+<div class="en-line" contenteditable="true" style="left:59.8291%;top:28.3342%;width:15.4508%;font-size:10.42px;color:rgb(255,255,255);font-weight:700;">Run projects simultaneously</div>
+<div class="en-line" contenteditable="true" style="left:62.1468%;top:32.4259%;width:9.2516%;font-size:32.59px;color:rgb(44,113,255);font-weight:800;">200+</div>
+<div class="en-line" contenteditable="true" style="left:74.7140%;top:28.3342%;width:15.4508%;font-size:10.42px;color:rgb(255,255,255);font-weight:700;">data driven decision making</div>
+<div class="en-line" contenteditable="true" style="left:74.6945%;top:32.4704%;width:15.5040%;font-size:17.64px;color:rgb(44,113,255);font-weight:800;">↓600 person days</div></div>
+</section><section class="slide translated-slide" id="page-26" data-page="26">
+  <div class="page-label">Page 26</div>
+  <img class="slide-svg source-img" src="assets/page-26.svg" alt="Page 26" loading="lazy" />
+  <div class="english-layer"><div class="en-line" contenteditable="true" style="left:13.8917%;top:7.8419%;width:54.7373%;font-size:14.44px;color:rgb(255,255,255);font-weight:700;">Hailiang Co., Ltd.: AI-assisted copper foil factory safety inspection</div>
+<div class="en-line" contenteditable="true" style="left:44.1313%;top:22.4248%;width:1.5632%;font-size:14.76px;color:rgb(228,226,226);font-weight:700;">Ø</div>
+<div class="en-line" contenteditable="true" style="left:46.4750%;top:22.5519%;width:53.5250%;font-size:8.25px;color:rgb(228,226,226);font-weight:700;">Pain point 1: Inspection point and task creation, and inspection result uploading all rely on manual labor, cumbersome operations, and low efficiency.</div>
+<div class="en-line" contenteditable="true" style="left:44.1313%;top:26.5137%;width:1.5632%;font-size:14.76px;color:rgb(228,226,226);font-weight:700;">Ø</div>
+<div class="en-line" contenteditable="true" style="left:46.4750%;top:26.6407%;width:53.5250%;font-size:8.31px;color:rgb(228,226,226);font-weight:700;">Pain point 2: Risk identification relies on manual judgment, and result warnings rely on oral communication, which has many limitations.</div>
+<div class="en-line" contenteditable="true" style="left:7.4570%;top:42.1482%;width:18.0000%;font-size:7.99px;color:rgb(255,255,255);font-weight:700;">Inspection tasks are automatically issued</div>
+<div class="en-line" contenteditable="true" style="left:25.5684%;top:42.1482%;width:18.0000%;font-size:7.99px;color:rgb(255,255,255);font-weight:700;">Take photos and upload inspection results</div>
+<div class="en-line" contenteditable="true" style="left:43.9683%;top:42.1482%;width:15.4863%;font-size:10.07px;color:rgb(255,255,255);font-weight:700;">AI identifies security risks</div>
+<div class="en-line" contenteditable="true" style="left:62.4669%;top:42.1482%;width:18.0000%;font-size:10.24px;color:rgb(255,255,255);font-weight:700;">Automatically push risk warnings</div>
+<div class="en-line" contenteditable="true" style="left:84.3510%;top:57.9741%;width:15.6490%;font-size:6.67px;color:rgb(60,127,255);font-weight:700;">Improved efficiency of security inspections</div>
+<div class="en-line" contenteditable="true" style="left:84.5576%;top:69.3963%;width:15.4424%;font-size:7.96px;color:rgb(159,111,241);font-weight:700;">Equipment inspection time is reduced</div>
+<div class="en-line" contenteditable="true" style="left:84.5576%;top:80.2852%;width:15.4424%;font-size:8.96px;color:rgb(51,214,192);font-weight:700;">Unified platform data management</div>
+<div class="en-line" contenteditable="true" style="left:7.0921%;top:8.6442%;width:5.6779%;font-size:10.34px;color:rgb(255,255,255);font-weight:700;">Production</div>
+<div class="en-line" contenteditable="true" style="left:6.4540%;top:1.2050%;width:4.3066%;font-size:10.25px;color:rgb(255,255,255);font-weight:700;">1. R&amp;D</div>
+<div class="en-line" contenteditable="true" style="left:12.7302%;top:1.0272%;width:4.3593%;font-size:6.10px;color:rgb(255,255,255);font-weight:800;">2. Production</div>
+<div class="en-line" contenteditable="true" style="left:25.4660%;top:1.2050%;width:4.3418%;font-size:9.88px;color:rgb(255,255,255);font-weight:700;">4. Sales</div>
+<div class="en-line" contenteditable="true" style="left:31.9275%;top:1.2050%;width:4.3418%;font-size:7.90px;color:rgb(255,255,255);font-weight:700;">5. Service</div>
+<div class="en-line" contenteditable="true" style="left:18.5154%;top:1.2050%;width:5.9237%;font-size:7.19px;color:rgb(255,255,255);font-weight:700;">3. Supply Chain</div></div>
+</section><section class="slide translated-slide" id="page-27" data-page="27">
+  <div class="page-label">Page 27</div>
+  <img class="slide-svg source-img" src="assets/page-27.svg" alt="Page 27" loading="lazy" />
+  <div class="english-layer"><div class="en-line" contenteditable="true" style="left:12.0234%;top:7.0419%;width:86.5521%;font-size:11.67px;color:rgb(255,255,255);font-weight:700;">AI inspection: get through and &quot;translate&quot; equipment information, automatically provide early warning, and perform efficient inspection</div>
+<div class="en-line" contenteditable="true" style="left:8.7521%;top:16.9541%;width:13.5000%;font-size:8.78px;color:rgb(255,255,255);font-weight:700;">Break down information silos</div>
+<div class="en-line" contenteditable="true" style="left:30.7858%;top:16.9541%;width:13.5000%;font-size:12.93px;color:rgb(255,255,255);font-weight:700;">Reduce work hazards</div>
+<div class="en-line" contenteditable="true" style="left:70.0243%;top:17.3985%;width:13.5000%;font-size:7.45px;color:rgb(255,255,255);font-weight:700;">Accumulated inspection experience</div>
+<div class="en-line" contenteditable="true" style="left:6.4540%;top:1.2050%;width:4.3066%;font-size:10.25px;color:rgb(255,255,255);font-weight:700;">1. R&amp;D</div>
+<div class="en-line" contenteditable="true" style="left:12.7302%;top:1.0272%;width:4.3593%;font-size:6.10px;color:rgb(255,255,255);font-weight:800;">2. Production</div>
+<div class="en-line" contenteditable="true" style="left:25.4660%;top:1.2050%;width:4.3418%;font-size:9.88px;color:rgb(255,255,255);font-weight:700;">4. Sales</div>
+<div class="en-line" contenteditable="true" style="left:31.9275%;top:1.2050%;width:4.3418%;font-size:7.90px;color:rgb(255,255,255);font-weight:700;">5. Service</div>
+<div class="en-line" contenteditable="true" style="left:18.5154%;top:1.2050%;width:5.9237%;font-size:7.19px;color:rgb(255,255,255);font-weight:700;">3. Supply Chain</div>
+<div class="en-line" contenteditable="true" style="left:5.0968%;top:7.6664%;width:5.6779%;font-size:10.34px;color:rgb(255,255,255);font-weight:700;">Production</div></div>
+</section><section class="slide translated-slide" id="page-28" data-page="28">
+  <div class="page-label">Page 28</div>
+  <img class="slide-svg source-img" src="assets/page-28.svg" alt="Page 28" loading="lazy" />
+  <div class="english-layer"><div class="en-line" contenteditable="true" style="left:12.3659%;top:5.5330%;width:54.3893%;font-size:10.31px;color:rgb(255,255,255);font-weight:700;">A high-energy environment builds an accurate data query platform for the entire business domain.</div>
+<div class="en-line" contenteditable="true" style="left:33.6363%;top:23.9648%;width:66.3637%;font-size:8.28px;color:rgb(228,226,226);font-weight:700;">• Pain point 1: It is difficult to obtain data. Enterprise data is scattered in various business systems and third-party websites. Manual integration is time-consuming and error-prone.</div>
+<div class="en-line" contenteditable="true" style="left:33.6363%;top:28.0093%;width:66.3637%;font-size:8.97px;color:rgb(228,226,226);font-weight:700;">• Pain point 2: The threshold for using data is high. Non-professionals lack data analysis capabilities and cannot effectively extract data value.</div>
+<div class="en-line" contenteditable="true" style="left:33.6363%;top:32.0981%;width:66.3637%;font-size:7.48px;color:rgb(228,226,226);font-weight:700;">• Pain point 3: Data calculation, aggregation, and visual presentation require the use of multiple tools, making it difficult to output analysis results in a timely manner and causing low timeliness.</div>
+<div class="en-line" contenteditable="true" style="left:7.3342%;top:49.9259%;width:18.0000%;font-size:9.64px;color:rgb(255,255,255);font-weight:700;">External business data acquisition</div>
+<div class="en-line" contenteditable="true" style="left:5.9305%;top:94.6278%;width:18.9844%;font-size:5.20px;color:rgb(255,255,255);font-weight:700;">Accurately understand intentions and efficiently answer questions from multiple sources of data</div>
+<div class="en-line" contenteditable="true" style="left:9.1336%;top:90.7377%;width:10.3005%;font-size:9.87px;color:rgb(255,255,255);font-weight:700;">External data query</div>
+<div class="en-line" contenteditable="true" style="left:25.6023%;top:49.9259%;width:18.0000%;font-size:7.62px;color:rgb(255,255,255);font-weight:700;">Integrate multiple sources of external data</div>
+<div class="en-line" contenteditable="true" style="left:25.2507%;top:90.7377%;width:18.9135%;font-size:7.03px;color:rgb(255,255,255);font-weight:700;">Integrate multi-source data for rapid positioning</div>
+<div class="en-line" contenteditable="true" style="left:25.2377%;top:94.6278%;width:18.9844%;font-size:6.28px;color:rgb(255,255,255);font-weight:700;">Integrate data and realize data source display and jump</div>
+<div class="en-line" contenteditable="true" style="left:46.3331%;top:49.9259%;width:13.5000%;font-size:11.17px;color:rgb(255,255,255);font-weight:700;">external data analysis</div>
+<div class="en-line" contenteditable="true" style="left:63.0813%;top:49.9259%;width:18.0000%;font-size:9.93px;color:rgb(255,255,255);font-weight:700;">Internal business data processing</div>
+<div class="en-line" contenteditable="true" style="left:83.4202%;top:79.9370%;width:16.5798%;font-size:5.20px;color:rgb(159,111,241);font-weight:700;">Scenarios are standardized and can be used immediately after data access</div>
+<div class="en-line" contenteditable="true" style="left:84.7997%;top:56.4670%;width:15.2003%;font-size:5.52px;color:rgb(133,230,217);font-weight:700;">Quickly respond to data across all business domains</div>
+<div class="en-line" contenteditable="true" style="left:83.9787%;top:68.0185%;width:16.0213%;font-size:6.58px;color:rgb(60,127,255);font-weight:700;">Single external data question and answer scenario</div>
+<div class="en-line" contenteditable="true" style="left:44.6577%;top:90.7377%;width:17.1909%;font-size:6.95px;color:rgb(255,255,255);font-weight:700;">Various data calculation and summary analysis</div>
+<div class="en-line" contenteditable="true" style="left:42.5679%;top:94.6278%;width:22.7813%;font-size:5.68px;color:rgb(255,255,255);font-weight:700;">Meet users’ complex data processing needs and provide visual presentation</div>
+<div class="en-line" contenteditable="true" style="left:63.6067%;top:90.7377%;width:18.9135%;font-size:7.03px;color:rgb(255,255,255);font-weight:700;">Integrate multi-source data for rapid positioning</div>
+<div class="en-line" contenteditable="true" style="left:63.5937%;top:94.6278%;width:18.9844%;font-size:6.28px;color:rgb(255,255,255);font-weight:700;">Integrate data and realize data source display and jump</div>
+<div class="en-line" contenteditable="true" style="left:6.4540%;top:1.2050%;width:4.3066%;font-size:10.25px;color:rgb(255,255,255);font-weight:700;">1. R&amp;D</div>
+<div class="en-line" contenteditable="true" style="left:12.7367%;top:1.2050%;width:4.3418%;font-size:6.08px;color:rgb(255,255,255);font-weight:700;">2. Production</div>
+<div class="en-line" contenteditable="true" style="left:25.4660%;top:1.2050%;width:4.3418%;font-size:9.88px;color:rgb(255,255,255);font-weight:700;">4. Sales</div>
+<div class="en-line" contenteditable="true" style="left:31.9275%;top:1.2050%;width:4.3418%;font-size:7.90px;color:rgb(255,255,255);font-weight:700;">5. Service</div>
+<div class="en-line" contenteditable="true" style="left:18.5089%;top:1.0272%;width:5.9413%;font-size:7.21px;color:rgb(255,255,255);font-weight:800;">3. Supply Chain</div>
+<div class="en-line" contenteditable="true" style="left:5.0968%;top:7.6664%;width:5.6779%;font-size:10.34px;color:rgb(255,255,255);font-weight:700;">Production</div></div>
+</section><section class="slide translated-slide" id="page-29" data-page="29">
+  <div class="page-label">Page 29</div>
+  <img class="slide-svg source-img" src="assets/page-29.svg" alt="Page 29" loading="lazy" />
+  <div class="english-layer"><div class="en-line" contenteditable="true" style="left:14.2375%;top:7.5752%;width:85.7625%;font-size:17.22px;color:rgb(255,255,255);font-weight:700;">Feishu Team: Use AI to upgrade CRM to make frontline sales more willing to write visit records</div>
+<div class="en-line" contenteditable="true" style="left:77.7824%;top:66.2793%;width:17.7188%;font-size:8.96px;color:rgb(255,255,255);font-weight:700;">Flexible according to business needs</div>
+<div class="en-line" contenteditable="true" style="left:79.9699%;top:69.9681%;width:11.8125%;font-size:7.68px;color:rgb(255,255,255);font-weight:700;">Customized judgment criteria</div>
+<div class="en-line" contenteditable="true" style="left:38.3047%;top:16.5541%;width:13.5000%;font-size:10.24px;color:rgb(255,255,255);font-weight:800;">Upgraded user experience</div>
+<div class="en-line" contenteditable="true" style="left:59.5464%;top:16.5541%;width:33.9434%;font-size:10.65px;color:rgb(255,255,255);font-weight:800;">AI scoring &amp; optimization suggestions, targeted management</div>
+<div class="en-line" contenteditable="true" style="left:45.3988%;top:40.5904%;width:15.7500%;font-size:8.69px;color:rgb(255,255,255);font-weight:700;">Voice input follow-up information</div>
+<div class="en-line" contenteditable="true" style="left:44.6045%;top:46.4126%;width:17.8945%;font-size:7.24px;color:rgb(255,255,255);font-weight:700;">AI automatically disassembles relevant fields</div>
+<div class="en-line" contenteditable="true" style="left:44.2898%;top:52.0570%;width:18.8965%;font-size:6.49px;color:rgb(255,255,255);font-weight:700;">Information is automatically written to the SF system</div>
+<div class="en-line" contenteditable="true" style="left:11.7872%;top:24.1259%;width:16.8750%;font-size:12.29px;color:rgb(255,255,255);font-weight:700;">New ways of collaboration</div>
+<div class="en-line" contenteditable="true" style="left:15.4082%;top:37.6126%;width:7.8750%;font-size:8.96px;color:rgb(255,255,255);font-weight:800;">Fill in manually</div>
+<div class="en-line" contenteditable="true" style="left:8.8525%;top:41.3015%;width:25.5762%;font-size:12.25px;color:rgb(255,255,255);font-weight:800;">13 required fields + 2 optional fields</div>
+<div class="en-line" contenteditable="true" style="left:6.4540%;top:1.2050%;width:4.3066%;font-size:10.25px;color:rgb(255,255,255);font-weight:700;">1. R&amp;D</div>
+<div class="en-line" contenteditable="true" style="left:12.7367%;top:1.2050%;width:4.3418%;font-size:6.08px;color:rgb(255,255,255);font-weight:700;">2. Production</div>
+<div class="en-line" contenteditable="true" style="left:25.4595%;top:1.0272%;width:4.3593%;font-size:9.92px;color:rgb(255,255,255);font-weight:800;">4. Sales</div>
+<div class="en-line" contenteditable="true" style="left:31.9275%;top:1.2050%;width:4.3418%;font-size:7.90px;color:rgb(255,255,255);font-weight:700;">5. Service</div>
+<div class="en-line" contenteditable="true" style="left:18.5154%;top:1.2050%;width:5.9237%;font-size:7.19px;color:rgb(255,255,255);font-weight:700;">3. Supply Chain</div>
+<div class="en-line" contenteditable="true" style="left:7.2566%;top:8.0219%;width:5.6779%;font-size:18.63px;color:rgb(255,255,255);font-weight:700;">Sales</div></div>
+</section><section class="slide translated-slide" id="page-30" data-page="30">
+  <div class="page-label">Page 30</div>
+  <img class="slide-svg source-img" src="assets/page-30.svg" alt="Page 30" loading="lazy" />
+  <div class="english-layer"><div class="en-line" contenteditable="true" style="left:6.2009%;top:26.2383%;width:17.1382%;font-size:17.33px;color:rgb(255,255,255);font-weight:700;">Not used for sales</div>
+<div class="en-line" contenteditable="true" style="left:6.2009%;top:33.4383%;width:17.1382%;font-size:12.48px;color:rgb(255,255,255);font-weight:700;">Supervisors don’t need to</div>
+<div class="en-line" contenteditable="true" style="left:6.2009%;top:18.1108%;width:14.0102%;font-size:7.08px;color:rgb(231,230,230);font-weight:700;">AI management business opportunities</div>
+<div class="en-line" contenteditable="true" style="left:14.2375%;top:6.8196%;width:85.7625%;font-size:17.22px;color:rgb(255,255,255);font-weight:700;">Feishu Team: Use AI to upgrade CRM to make frontline sales more willing to write visit records</div>
+<div class="en-line" contenteditable="true" style="left:6.4540%;top:1.2050%;width:4.3066%;font-size:10.25px;color:rgb(255,255,255);font-weight:700;">1. R&amp;D</div>
+<div class="en-line" contenteditable="true" style="left:12.7367%;top:1.2050%;width:4.3418%;font-size:6.08px;color:rgb(255,255,255);font-weight:700;">2. Production</div>
+<div class="en-line" contenteditable="true" style="left:25.4595%;top:1.0272%;width:4.3593%;font-size:9.92px;color:rgb(255,255,255);font-weight:800;">4. Sales</div>
+<div class="en-line" contenteditable="true" style="left:31.9275%;top:1.2050%;width:4.3418%;font-size:7.90px;color:rgb(255,255,255);font-weight:700;">5. Service</div>
+<div class="en-line" contenteditable="true" style="left:18.5154%;top:1.2050%;width:5.9237%;font-size:7.19px;color:rgb(255,255,255);font-weight:700;">3. Supply Chain</div>
+<div class="en-line" contenteditable="true" style="left:7.2566%;top:8.0219%;width:5.6779%;font-size:18.63px;color:rgb(255,255,255);font-weight:700;">Sales</div></div>
+</section><section class="slide translated-slide" id="page-31" data-page="31">
+  <div class="page-label">Page 31</div>
+  <img class="slide-svg source-img" src="assets/page-31.svg" alt="Page 31" loading="lazy" />
+  <div class="english-layer"><div class="en-line" contenteditable="true" style="left:9.3915%;top:22.4161%;width:38.6707%;font-size:23.47px;color:rgb(255,255,255);font-weight:700;">Summary by region and industry</div>
+<div class="en-line" contenteditable="true" style="left:3.0112%;top:29.6161%;width:34.3642%;font-size:27.94px;color:rgb(255,255,255);font-weight:700;">National visit record</div>
+<div class="en-line" contenteditable="true" style="left:3.0112%;top:14.2886%;width:31.8704%;font-size:10.18px;color:rgb(231,230,230);font-weight:700;">AI controls the progress of all team members in real time</div>
+<div class="en-line" contenteditable="true" style="left:13.8750%;top:6.2863%;width:86.1250%;font-size:17.22px;color:rgb(255,255,255);font-weight:700;">Feishu Team: Use AI to upgrade CRM to make frontline sales more willing to write visit records</div>
+<div class="en-line" contenteditable="true" style="left:6.4540%;top:1.2050%;width:4.3066%;font-size:10.25px;color:rgb(255,255,255);font-weight:700;">1. R&amp;D</div>
+<div class="en-line" contenteditable="true" style="left:12.7367%;top:1.2050%;width:4.3418%;font-size:6.08px;color:rgb(255,255,255);font-weight:700;">2. Production</div>
+<div class="en-line" contenteditable="true" style="left:25.4595%;top:1.0272%;width:4.3593%;font-size:9.92px;color:rgb(255,255,255);font-weight:800;">4. Sales</div>
+<div class="en-line" contenteditable="true" style="left:31.9275%;top:1.2050%;width:4.3418%;font-size:7.90px;color:rgb(255,255,255);font-weight:700;">5. Service</div>
+<div class="en-line" contenteditable="true" style="left:18.5154%;top:1.2050%;width:5.9237%;font-size:7.19px;color:rgb(255,255,255);font-weight:700;">3. Supply Chain</div>
+<div class="en-line" contenteditable="true" style="left:7.2566%;top:6.7775%;width:5.6779%;font-size:18.63px;color:rgb(255,255,255);font-weight:700;">Sales</div></div>
+</section><section class="slide translated-slide" id="page-32" data-page="32">
+  <div class="page-label">Page 32</div>
+  <img class="slide-svg source-img" src="assets/page-32.svg" alt="Page 32" loading="lazy" />
+  <div class="english-layer"><div class="en-line" contenteditable="true" style="left:13.8750%;top:5.0840%;width:86.1250%;font-size:18.02px;color:rgb(255,255,255);font-weight:700;">Anker Innovation: Multi-dimensional &quot;customer voice&quot; is the best way to inspire evolution</div>
+<div class="en-line" contenteditable="true" style="left:13.8750%;top:10.8173%;width:7.9455%;font-size:26.08px;color:rgb(255,255,255);font-weight:700;">fuel</div>
+<div class="en-line" contenteditable="true" style="left:31.2037%;top:19.5365%;width:7.9807%;font-size:5.81px;color:rgb(255,255,255);font-weight:700;">Public opinion collection</div>
+<div class="en-line" contenteditable="true" style="left:31.2037%;top:23.6254%;width:7.9807%;font-size:7.26px;color:rgb(255,255,255);font-weight:700;">Real-time monitoring</div>
+<div class="en-line" contenteditable="true" style="left:45.1288%;top:30.0226%;width:12.7266%;font-size:5.27px;color:rgb(255,255,255);font-weight:800;">Classification and grading automatic marking</div>
+<div class="en-line" contenteditable="true" style="left:83.6804%;top:30.1115%;width:6.1875%;font-size:7.04px;color:rgb(255,255,255);font-weight:800;">Consultation Q&amp;A</div>
+<div class="en-line" contenteditable="true" style="left:89.5487%;top:85.2670%;width:6.1875%;font-size:5.36px;color:rgb(255,255,255);font-weight:800;">Insight opportunities</div>
+<div class="en-line" contenteditable="true" style="left:2.2613%;top:83.0104%;width:15.6066%;font-size:5.20px;color:rgb(255,255,255);font-weight:800;">Some female users reported that “the power bank is too bulky”</div>
+<div class="en-line" contenteditable="true" style="left:2.2613%;top:85.8682%;width:0.8932%;font-size:8.44px;color:rgb(255,255,255);font-weight:700;">Ø</div>
+<div class="en-line" contenteditable="true" style="left:3.6675%;top:85.6326%;width:15.6066%;font-size:5.57px;color:rgb(255,255,255);font-weight:800;">Thus the lightweight “lipstick power bank” was born</div>
+<div class="en-line" contenteditable="true" style="left:2.2613%;top:88.3882%;width:16.7316%;font-size:5.20px;color:rgb(255,255,255);font-weight:800;">Users pointed out that &quot;different mobile phones have poor charging compatibility&quot;</div>
+<div class="en-line" contenteditable="true" style="left:2.2613%;top:91.2015%;width:0.8932%;font-size:8.44px;color:rgb(255,255,255);font-weight:700;">Ø</div>
+<div class="en-line" contenteditable="true" style="left:3.6675%;top:90.9659%;width:21.5508%;font-size:5.20px;color:rgb(255,255,255);font-weight:800;">As a result, “multi-protocol fast charging” technology began to sell well in the global market</div>
+<div class="en-line" contenteditable="true" style="left:2.2613%;top:20.7763%;width:28.9631%;font-size:7.75px;color:rgb(255,255,255);font-weight:800;">Some consumers complained that &quot;the charging cable is easy to break&quot;</div>
+<div class="en-line" contenteditable="true" style="left:6.4540%;top:1.2050%;width:4.3066%;font-size:10.25px;color:rgb(255,255,255);font-weight:700;">1. R&amp;D</div>
+<div class="en-line" contenteditable="true" style="left:12.7367%;top:1.2050%;width:4.3418%;font-size:6.08px;color:rgb(255,255,255);font-weight:700;">2. Production</div>
+<div class="en-line" contenteditable="true" style="left:25.4595%;top:1.0272%;width:4.3593%;font-size:9.92px;color:rgb(255,255,255);font-weight:800;">4. Sales</div>
+<div class="en-line" contenteditable="true" style="left:31.9275%;top:1.2050%;width:4.3418%;font-size:7.90px;color:rgb(255,255,255);font-weight:700;">5. Service</div>
+<div class="en-line" contenteditable="true" style="left:18.5154%;top:1.2050%;width:5.9237%;font-size:7.19px;color:rgb(255,255,255);font-weight:700;">3. Supply Chain</div>
+<div class="en-line" contenteditable="true" style="left:7.2566%;top:8.0219%;width:5.6779%;font-size:18.63px;color:rgb(255,255,255);font-weight:700;">Sales</div></div>
+</section><section class="slide translated-slide" id="page-33" data-page="33">
+  <div class="page-label">Page 33</div>
+  <img class="slide-svg source-img" src="assets/page-33.svg" alt="Page 33" loading="lazy" />
+  <div class="english-layer"><div class="en-line" contenteditable="true" style="left:86.0150%;top:23.9787%;width:13.9850%;font-size:10.05px;color:rgb(255,255,255);font-weight:700;">Overseas platform evaluation</div>
+<div class="en-line" contenteditable="true" style="left:87.9291%;top:28.0676%;width:10.2829%;font-size:10.40px;color:rgb(255,255,255);font-weight:700;">Automatic crawling</div>
+<div class="en-line" contenteditable="true" style="left:54.1669%;top:93.2676%;width:32.8007%;font-size:11.71px;color:rgb(255,255,255);font-weight:700;">AI intelligent refining, AI marking, AI translation</div>
+<div class="en-line" contenteditable="true" style="left:3.1326%;top:20.4219%;width:11.4086%;font-size:10.38px;color:rgb(167,167,167);font-weight:700;">Intelligent analysis</div>
+<div class="en-line" contenteditable="true" style="left:3.1326%;top:25.3494%;width:36.9312%;font-size:27.94px;color:rgb(255,255,255);font-weight:700;">Ecovacs &quot;C-side marking&quot;</div>
+<div class="en-line" contenteditable="true" style="left:4.1885%;top:47.4370%;width:30.3047%;font-size:8.36px;color:rgb(167,167,167);font-weight:700;">Overseas Business Department implements C-side comments through AI</div>
+<div class="en-line" contenteditable="true" style="left:4.1885%;top:52.5926%;width:14.8887%;font-size:8.21px;color:rgb(167,167,167);font-weight:700;">Marking &amp; Intelligent Translation</div>
+<div class="en-line" contenteditable="true" style="left:7.2566%;top:8.0219%;width:5.6779%;font-size:18.63px;color:rgb(255,255,255);font-weight:700;">Sales</div>
+<div class="en-line" contenteditable="true" style="left:14.2375%;top:7.4863%;width:13.7106%;font-size:22.35px;color:rgb(255,255,255);font-weight:700;">Cobos:</div>
+<div class="en-line" contenteditable="true" style="left:6.4540%;top:1.2050%;width:4.3066%;font-size:10.25px;color:rgb(255,255,255);font-weight:700;">1. R&amp;D</div>
+<div class="en-line" contenteditable="true" style="left:12.7367%;top:1.2050%;width:4.3418%;font-size:6.08px;color:rgb(255,255,255);font-weight:700;">2. Production</div>
+<div class="en-line" contenteditable="true" style="left:25.4595%;top:1.0272%;width:4.3593%;font-size:9.92px;color:rgb(255,255,255);font-weight:800;">4. Sales</div>
+<div class="en-line" contenteditable="true" style="left:31.9275%;top:1.2050%;width:4.3418%;font-size:7.90px;color:rgb(255,255,255);font-weight:700;">5. Service</div>
+<div class="en-line" contenteditable="true" style="left:18.5154%;top:1.2050%;width:5.9237%;font-size:7.19px;color:rgb(255,255,255);font-weight:700;">3. Supply Chain</div></div>
+</section><section class="slide translated-slide" id="page-34" data-page="34">
+  <div class="page-label">Page 34</div>
+  <img class="slide-svg source-img" src="assets/page-34.svg" alt="Page 34" loading="lazy" />
+  <div class="english-layer"><div class="en-line" contenteditable="true" style="left:6.8977%;top:7.6664%;width:5.6779%;font-size:14.77px;color:rgb(255,255,255);font-weight:700;">Service</div>
+<div class="en-line" contenteditable="true" style="left:13.9070%;top:7.6185%;width:37.1943%;font-size:18.81px;color:rgb(255,255,255);font-weight:700;">Bull Group: Bull Intelligent Server,</div>
+<div class="en-line" contenteditable="true" style="left:9.5094%;top:16.6267%;width:37.1250%;font-size:6.38px;color:rgb(255,255,255);font-weight:800;">Bull Intelligent Server gives customer service staff a great sense of security because telephone customers</div>
+<div class="en-line" contenteditable="true" style="left:9.5094%;top:20.7156%;width:37.1250%;font-size:5.83px;color:rgb(255,255,255);font-weight:700;">Service requirements must be able to respond to customers in real time and accurately, with many product categories.</div>
+<div class="en-line" contenteditable="true" style="left:9.5094%;top:24.5822%;width:36.4219%;font-size:7.05px;color:rgb(255,255,255);font-weight:700;">There are also many knowledge points. With the Bull Intelligent Server Robot, you don’t need 2</div>
+<div class="en-line" contenteditable="true" style="left:9.5094%;top:28.6711%;width:37.1250%;font-size:5.54px;color:rgb(255,255,255);font-weight:700;">After months of training and exams, new customer service staff can start working in just one week. If you don’t understand</div>
+<div class="en-line" contenteditable="true" style="left:9.5094%;top:32.7156%;width:6.7500%;font-size:9.45px;color:rgb(255,255,255);font-weight:700;">Ask directly.</div>
+<div class="en-line" contenteditable="true" style="left:22.7703%;top:36.3782%;width:17.0508%;font-size:8.87px;color:rgb(255,255,255);font-weight:700;">-------Head of Bull User Department</div>
+<div class="en-line" contenteditable="true" style="left:18.2759%;top:45.2370%;width:9.3586%;font-size:25.08px;color:rgb(255,255,255);font-weight:800;">Before</div>
+<div class="en-line" contenteditable="true" style="left:5.8749%;top:53.9093%;width:10.9687%;font-size:6.05px;color:rgb(255,255,255);font-weight:700;">Customer service onboarding cycle</div>
+<div class="en-line" contenteditable="true" style="left:8.0493%;top:58.2032%;width:5.0626%;font-size:11.52px;color:rgb(255,255,255);font-weight:700;">2 months</div>
+<div class="en-line" contenteditable="true" style="left:17.5576%;top:53.9149%;width:11.1442%;font-size:9.66px;color:rgb(255,255,255);font-weight:700;">Problem handling time</div>
+<div class="en-line" contenteditable="true" style="left:19.4066%;top:58.2032%;width:6.1524%;font-size:11.20px;color:rgb(255,255,255);font-weight:700;">30 minutes</div>
+<div class="en-line" contenteditable="true" style="left:29.2848%;top:53.9093%;width:10.9688%;font-size:6.44px;color:rgb(255,255,255);font-weight:700;">Average daily processing issues</div>
+<div class="en-line" contenteditable="true" style="left:31.0035%;top:58.2032%;width:6.2930%;font-size:13.04px;color:rgb(255,255,255);font-weight:700;">500+</div>
+<div class="en-line" contenteditable="true" style="left:7.1380%;top:73.6630%;width:3.1289%;font-size:9.49px;color:rgb(255,255,255);font-weight:700;">1 week</div>
+<div class="en-line" contenteditable="true" style="left:16.1923%;top:73.8852%;width:3.1289%;font-size:9.49px;color:rgb(255,255,255);font-weight:700;">1 week</div>
+<div class="en-line" contenteditable="true" style="left:23.8938%;top:73.7519%;width:5.5898%;font-size:11.31px;color:rgb(255,255,255);font-weight:700;">1~2 weeks</div>
+<div class="en-line" contenteditable="true" style="left:32.4520%;top:73.7074%;width:5.5898%;font-size:11.31px;color:rgb(255,255,255);font-weight:700;">1~2 weeks</div>
+<div class="en-line" contenteditable="true" style="left:7.5289%;top:79.5156%;width:3.3750%;font-size:8.78px;color:rgb(255,255,255);font-weight:700;">product</div>
+<div class="en-line" contenteditable="true" style="left:7.5289%;top:82.0933%;width:3.3750%;font-size:6.83px;color:rgb(255,255,255);font-weight:700;">Knowledge</div>
+<div class="en-line" contenteditable="true" style="left:7.5289%;top:84.6711%;width:3.3750%;font-size:12.29px;color:rgb(255,255,255);font-weight:700;">study</div>
+<div class="en-line" contenteditable="true" style="left:15.8693%;top:79.4267%;width:3.3750%;font-size:5.20px;color:rgb(255,255,255);font-weight:700;">customer service</div>
+<div class="en-line" contenteditable="true" style="left:15.8693%;top:82.2267%;width:3.3750%;font-size:12.29px;color:rgb(255,255,255);font-weight:700;">Skill</div>
+<div class="en-line" contenteditable="true" style="left:15.8693%;top:84.8045%;width:3.3750%;font-size:12.29px;color:rgb(255,255,255);font-weight:700;">study</div>
+<div class="en-line" contenteditable="true" style="left:24.6242%;top:80.7600%;width:3.3750%;font-size:5.20px;color:rgb(255,255,255);font-weight:700;">on the ground</div>
+<div class="en-line" contenteditable="true" style="left:24.6242%;top:83.5600%;width:3.3750%;font-size:6.83px;color:rgb(255,255,255);font-weight:700;">Follow up</div>
+<div class="en-line" contenteditable="true" style="left:33.3792%;top:79.4267%;width:3.3750%;font-size:6.14px;color:rgb(255,255,255);font-weight:700;">simulation</div>
+<div class="en-line" contenteditable="true" style="left:33.3792%;top:82.2267%;width:3.3750%;font-size:12.29px;color:rgb(255,255,255);font-weight:700;">drill</div>
+<div class="en-line" contenteditable="true" style="left:33.3792%;top:84.8045%;width:3.3750%;font-size:6.14px;color:rgb(255,255,255);font-weight:700;">assessment</div>
+<div class="en-line" contenteditable="true" style="left:17.6880%;top:92.3296%;width:10.4060%;font-size:9.02px;color:rgb(255,255,255);font-weight:700;">Failed the assessment</div>
+<div class="en-line" contenteditable="true" style="left:43.9985%;top:22.8254%;width:12.6915%;font-size:7.00px;color:rgb(255,255,255);font-weight:700;">Customer service onboarding cycle</div>
+<div class="en-line" contenteditable="true" style="left:47.3646%;top:26.0242%;width:3.5859%;font-size:10.88px;color:rgb(255,255,255);font-weight:700;">1 week</div>
+<div class="en-line" contenteditable="true" style="left:56.9545%;top:22.7365%;width:12.6915%;font-size:11.00px;color:rgb(255,255,255);font-weight:700;">Problem handling time</div>
+<div class="en-line" contenteditable="true" style="left:58.5107%;top:25.9353%;width:8.4726%;font-size:14.90px;color:rgb(255,255,255);font-weight:700;">∼1 minute</div>
+<div class="en-line" contenteditable="true" style="left:70.5300%;top:22.7810%;width:12.6915%;font-size:7.70px;color:rgb(255,255,255);font-weight:700;">Average daily problem handling</div>
+<div class="en-line" contenteditable="true" style="left:71.8518%;top:25.9798%;width:9.1055%;font-size:14.90px;color:rgb(255,255,255);font-weight:700;">1000+</div>
+<div class="en-line" contenteditable="true" style="left:44.2604%;top:42.4933%;width:5.0625%;font-size:15.05px;color:rgb(255,255,255);font-weight:700;">dealer</div>
+<div class="en-line" contenteditable="true" style="left:43.6053%;top:56.5378%;width:6.7500%;font-size:5.59px;color:rgb(255,255,255);font-weight:700;">customer service staff</div>
+<div class="en-line" contenteditable="true" style="left:88.9719%;top:48.5741%;width:5.6250%;font-size:5.20px;color:rgb(255,255,255);font-weight:800;">Product consultation</div>
+<div class="en-line" contenteditable="true" style="left:88.9719%;top:58.7074%;width:5.6250%;font-size:7.88px;color:rgb(255,255,255);font-weight:800;">Process Guide</div>
+<div class="en-line" contenteditable="true" style="left:88.9719%;top:68.8407%;width:5.6250%;font-size:6.02px;color:rgb(255,255,255);font-weight:800;">Technical support</div>
+<div class="en-line" contenteditable="true" style="left:87.8915%;top:38.4852%;width:8.4375%;font-size:7.68px;color:rgb(255,255,255);font-weight:800;">Repair parts inquiry</div>
+<div class="en-line" contenteditable="true" style="left:88.9719%;top:78.9296%;width:5.6250%;font-size:5.20px;color:rgb(255,255,255);font-weight:800;">Anti-counterfeiting query</div>
+<div class="en-line" contenteditable="true" style="left:87.8989%;top:89.0630%;width:8.4375%;font-size:8.08px;color:rgb(255,255,255);font-weight:800;">Fault code analysis</div>
+<div class="en-line" contenteditable="true" style="left:43.4600%;top:70.2711%;width:6.7500%;font-size:15.05px;color:rgb(255,255,255);font-weight:700;">end user</div>
+<div class="en-line" contenteditable="true" style="left:85.3141%;top:22.7810%;width:11.7422%;font-size:10.18px;color:rgb(255,255,255);font-weight:700;">Reduce 40 people/year</div>
+<div class="en-line" contenteditable="true" style="left:82.8011%;top:25.9365%;width:17.1989%;font-size:10.22px;color:rgb(255,255,255);font-weight:700;">Save RMB 6 million in labor costs</div>
+<div class="en-line" contenteditable="true" style="left:56.3369%;top:50.5378%;width:1.6875%;font-size:5.20px;color:rgb(255,255,255);font-weight:700;">Clothes</div>
+<div class="en-line" contenteditable="true" style="left:56.3369%;top:53.1156%;width:1.6875%;font-size:5.20px;color:rgb(255,255,255);font-weight:700;">service</div>
+<div class="en-line" contenteditable="true" style="left:56.3369%;top:55.7378%;width:1.6875%;font-size:7.68px;color:rgb(255,255,255);font-weight:700;">many</div>
+<div class="en-line" contenteditable="true" style="left:56.3369%;top:58.4933%;width:1.6875%;font-size:7.68px;color:rgb(255,255,255);font-weight:700;">kind</div>
+<div class="en-line" contenteditable="true" style="left:56.3369%;top:61.0711%;width:1.6875%;font-size:10.24px;color:rgb(255,255,255);font-weight:700;">use</div>
+<div class="en-line" contenteditable="true" style="left:56.3369%;top:63.8711%;width:1.6875%;font-size:5.20px;color:rgb(255,255,255);font-weight:700;">household</div>
+<div class="en-line" contenteditable="true" style="left:83.0302%;top:52.0045%;width:1.6875%;font-size:6.14px;color:rgb(255,255,255);font-weight:700;">cover</div>
+<div class="en-line" contenteditable="true" style="left:83.0302%;top:54.5822%;width:1.6875%;font-size:6.14px;color:rgb(255,255,255);font-weight:700;">build</div>
+<div class="en-line" contenteditable="true" style="left:83.0302%;top:57.2044%;width:1.6875%;font-size:7.68px;color:rgb(255,255,255);font-weight:700;">many</div>
+<div class="en-line" contenteditable="true" style="left:83.0302%;top:59.9600%;width:1.6875%;font-size:7.68px;color:rgb(255,255,255);font-weight:700;">kind</div>
+<div class="en-line" contenteditable="true" style="left:83.0302%;top:62.5822%;width:1.6875%;font-size:10.24px;color:rgb(255,255,255);font-weight:700;">ask</div>
+<div class="en-line" contenteditable="true" style="left:83.0302%;top:65.3378%;width:1.6875%;font-size:5.20px;color:rgb(255,255,255);font-weight:700;">question</div>
+<div class="en-line" contenteditable="true" style="left:6.5752%;top:67.0648%;width:9.1406%;font-size:5.55px;color:rgb(255,255,255);font-weight:700;">High customer service turnover</div>
+<div class="en-line" contenteditable="true" style="left:18.3136%;top:66.7982%;width:9.1406%;font-size:6.93px;color:rgb(255,255,255);font-weight:700;">Discourse is not unified</div>
+<div class="en-line" contenteditable="true" style="left:30.0520%;top:66.7982%;width:9.1406%;font-size:9.24px;color:rgb(255,255,255);font-weight:700;">High learning cost</div>
+<div class="en-line" contenteditable="true" style="left:6.4540%;top:1.2050%;width:4.3066%;font-size:10.25px;color:rgb(255,255,255);font-weight:700;">1. R&amp;D</div>
+<div class="en-line" contenteditable="true" style="left:12.7367%;top:1.2050%;width:4.3418%;font-size:6.08px;color:rgb(255,255,255);font-weight:700;">2. Production</div>
+<div class="en-line" contenteditable="true" style="left:25.4660%;top:1.2050%;width:4.3418%;font-size:9.88px;color:rgb(255,255,255);font-weight:700;">4. Sales</div>
+<div class="en-line" contenteditable="true" style="left:31.9210%;top:1.0272%;width:4.3593%;font-size:7.94px;color:rgb(255,255,255);font-weight:800;">5. Service</div>
+<div class="en-line" contenteditable="true" style="left:18.5154%;top:1.2050%;width:5.9237%;font-size:7.19px;color:rgb(255,255,255);font-weight:700;">3. Supply Chain</div></div>
+</section><section class="slide translated-slide" id="page-35" data-page="35">
+  <div class="page-label">Page 35</div>
+  <img class="slide-svg source-img" src="assets/page-35.svg" alt="Page 35" loading="lazy" />
+  <div class="english-layer"></div>
+</section><section class="slide translated-slide" id="page-36" data-page="36">
+  <div class="page-label">Page 36</div>
+  <img class="slide-svg source-img" src="assets/page-36.svg" alt="Page 36" loading="lazy" />
+  <div class="english-layer"><div class="en-line" contenteditable="true" style="left:22.4935%;top:5.2173%;width:74.1995%;font-size:14.37px;color:rgb(255,255,255);font-weight:700;">Physical employees + digital employees have become a new paradigm for enterprise collaboration</div>
+<div class="en-line" contenteditable="true" style="left:20.6002%;top:24.4219%;width:29.9353%;font-size:13.97px;color:rgb(255,255,255);font-weight:700;">12 real employees + 5 digital employees</div></div>
+</section><section class="slide translated-slide" id="page-37" data-page="37">
+  <div class="page-label">Page 37</div>
+  <img class="slide-svg source-img" src="assets/page-37.svg" alt="Page 37" loading="lazy" />
+  <div class="english-layer"><div class="en-line" contenteditable="true" style="left:46.5236%;top:63.4045%;width:5.3683%;font-size:20.88px;color:rgb(255,255,255);font-weight:800;">LLMs</div>
+<div class="en-line" contenteditable="true" style="left:43.1512%;top:68.2874%;width:15.7500%;font-size:16.87px;color:rgb(255,255,255);font-weight:800;">(core controller)</div>
+<div class="en-line" contenteditable="true" style="left:68.3680%;top:69.2733%;width:5.0625%;font-size:22.57px;color:rgb(216,229,255);font-weight:800;">tool</div>
+<div class="en-line" contenteditable="true" style="left:68.6190%;top:74.1985%;width:20.8477%;font-size:10.84px;color:rgb(255,255,255);font-weight:800;">API calling/networking/writing code</div>
+<div class="en-line" contenteditable="true" style="left:68.1380%;top:38.5178%;width:5.0625%;font-size:15.36px;color:rgb(216,229,255);font-weight:800;">memory</div>
+<div class="en-line" contenteditable="true" style="left:68.0778%;top:44.1096%;width:24.7500%;font-size:12.52px;color:rgb(255,255,255);font-weight:800;">Contextual content, user preferences</div>
+<div class="en-line" contenteditable="true" style="left:67.9597%;top:53.2733%;width:5.0625%;font-size:11.52px;color:rgb(216,229,255);font-weight:800;">planning</div>
+<div class="en-line" contenteditable="true" style="left:68.1068%;top:58.8207%;width:20.2500%;font-size:11.52px;color:rgb(255,255,255);font-weight:800;">Task breakdown and step planning</div>
+<div class="en-line" contenteditable="true" style="left:18.2172%;top:84.1704%;width:22.1414%;font-size:12.60px;color:rgb(255,255,255);font-weight:800;">Being &quot;stuck in the chat window&quot;</div>
+<div class="en-line" contenteditable="true" style="left:49.2784%;top:84.3482%;width:39.0164%;font-size:15.78px;color:rgb(255,255,255);font-weight:800;">&quot;Little expert&quot; who is active in the computer</div>
+<div class="en-line" contenteditable="true" style="left:3.7868%;top:4.6637%;width:96.2132%;font-size:32.48px;color:rgb(255,255,255);font-weight:800;">Agent时代：从“聊天机器人”到“干活数字员工”的能力进化</div></div>
+</section><section class="slide translated-slide" id="page-38" data-page="38">
+  <div class="page-label">Page 38</div>
+  <img class="slide-svg source-img" src="assets/page-38.svg" alt="Page 38" loading="lazy" />
+  <div class="english-layer"><div class="en-line" contenteditable="true" style="left:3.7868%;top:5.3074%;width:64.0192%;font-size:16.41px;color:rgb(255,255,255);font-weight:700;">Let’s take a look at a typical openclaw efficiency improvement scenario</div></div>
+</section><section class="slide translated-slide" id="page-39" data-page="39">
+  <div class="page-label">Page 39</div>
+  <img class="slide-svg source-img" src="assets/page-39.svg" alt="Page 39" loading="lazy" />
+  <div class="english-layer"><div class="en-line" contenteditable="true" style="left:21.9336%;top:5.2173%;width:75.7119%;font-size:26.08px;color:rgb(255,255,255);font-weight:700;">AI正在成为我们的“手”，帮我们完成任务</div>
+<div class="en-line" contenteditable="true" style="left:22.0991%;top:29.5130%;width:6.1875%;font-size:10.45px;color:rgb(255,255,255);font-weight:700;">邮件检测</div>
+<div class="en-line" contenteditable="true" style="left:22.0991%;top:31.9130%;width:6.1875%;font-size:5.20px;color:rgb(255,255,255);font-weight:700;">Interpretation and processing</div>
+<div class="en-line" contenteditable="true" style="left:28.5380%;top:30.8018%;width:6.1875%;font-size:5.93px;color:rgb(255,255,255);font-weight:700;">Manual confirmation</div>
+<div class="en-line" contenteditable="true" style="left:36.2781%;top:29.5130%;width:7.7344%;font-size:7.41px;color:rgb(255,255,255);font-weight:700;">Query price library</div>
+<div class="en-line" contenteditable="true" style="left:36.2781%;top:31.9130%;width:7.7344%;font-size:7.82px;color:rgb(255,255,255);font-weight:700;">Generate quotation</div>
+<div class="en-line" contenteditable="true" style="left:59.6666%;top:30.7130%;width:9.2813%;font-size:6.26px;color:rgb(255,255,255);font-weight:700;">Initiate quotation approval</div>
+<div class="en-line" contenteditable="true" style="left:80.5668%;top:29.5130%;width:9.2813%;font-size:8.89px;color:rgb(255,255,255);font-weight:700;">Write a quote email</div>
+<div class="en-line" contenteditable="true" style="left:82.2856%;top:31.9130%;width:4.6406%;font-size:10.45px;color:rgb(255,255,255);font-weight:700;">并确认</div>
+<div class="en-line" contenteditable="true" style="left:5.4353%;top:28.8699%;width:18.0881%;font-size:9.15px;color:rgb(255,255,255);font-weight:700;">AI operation + employee confirmation</div>
+<div class="en-line" contenteditable="true" style="left:10.5265%;top:32.0254%;width:1.9688%;font-size:5.20px;color:rgb(255,255,255);font-weight:700;">recognize</div>
+<div class="en-line" contenteditable="true" style="left:3.6877%;top:40.3354%;width:18.3685%;font-size:7.96px;color:rgb(255,255,255);font-weight:700;">Different from ordinary intelligent agents</div>
+<div class="en-line" contenteditable="true" style="left:1.9469%;top:92.3815%;width:23.9062%;font-size:6.91px;color:rgb(166,166,166);font-weight:700;">Note: The demonstration content is a virtual case, no real data</div>
+<div class="en-line" contenteditable="true" style="left:22.0650%;top:20.9796%;width:13.9219%;font-size:5.28px;color:rgb(255,255,255);font-weight:700;">Pay attention to email messages and process them</div>
+<div class="en-line" contenteditable="true" style="left:49.3609%;top:20.9796%;width:7.7344%;font-size:8.80px;color:rgb(255,255,255);font-weight:700;">Make a quotation</div>
+<div class="en-line" contenteditable="true" style="left:35.6177%;top:20.9796%;width:12.3750%;font-size:7.27px;color:rgb(255,255,255);font-weight:700;">Query product price information</div>
+<div class="en-line" contenteditable="true" style="left:61.8726%;top:20.9796%;width:17.0156%;font-size:5.96px;color:rgb(255,255,255);font-weight:700;">Initiate the approval process and upload information</div>
+<div class="en-line" contenteditable="true" style="left:84.8126%;top:20.9796%;width:9.2813%;font-size:8.89px;color:rgb(255,255,255);font-weight:700;">Write a quote email</div>
+<div class="en-line" contenteditable="true" style="left:2.9904%;top:19.4425%;width:3.3750%;font-size:28.77px;color:rgb(255,255,255);font-weight:700;">🙇</div>
+<div class="en-line" contenteditable="true" style="left:2.1407%;top:29.3981%;width:3.3750%;font-size:28.77px;color:rgb(255,255,255);font-weight:700;">👋</div>
+<div class="en-line" contenteditable="true" style="left:10.5584%;top:29.2000%;width:3.3750%;font-size:29.94px;color:rgb(255,255,255);font-weight:700;">💁</div>
+<div class="en-line" contenteditable="true" style="left:48.7958%;top:30.8018%;width:6.1875%;font-size:5.93px;color:rgb(255,255,255);font-weight:700;">Manual confirmation</div>
+<div class="en-line" contenteditable="true" style="left:71.1840%;top:30.8018%;width:6.1875%;font-size:5.93px;color:rgb(255,255,255);font-weight:700;">Manual confirmation</div>
+<div class="en-line" contenteditable="true" style="left:90.8643%;top:30.8018%;width:6.1875%;font-size:5.93px;color:rgb(255,255,255);font-weight:700;">Manual confirmation</div></div>
+</section><section class="slide translated-slide" id="page-40" data-page="40">
+  <div class="page-label">Page 40</div>
+  <img class="slide-svg source-img" src="assets/page-40.svg" alt="Page 40" loading="lazy" />
+  <div class="english-layer"><div class="en-line" contenteditable="true" style="left:3.7868%;top:5.2606%;width:71.9117%;font-size:23.80px;color:rgb(255,255,255);font-weight:700;">Agent team collaboration - a group of AIs help you work</div></div>
+</section><section class="slide translated-slide" id="page-41" data-page="41">
+  <div class="page-label">Page 41</div>
+  <img class="slide-svg source-img" src="assets/page-41.svg" alt="Page 41" loading="lazy" />
+  <div class="english-layer"><div class="en-line" contenteditable="true" style="left:18.5469%;top:5.1363%;width:81.4531%;font-size:21.13px;color:rgb(255,255,255);font-weight:800;">Office scene: Create a digital clone to geometrically amplify personal work efficiency</div>
+<div class="en-line" contenteditable="true" style="left:73.5389%;top:19.6289%;width:20.2500%;font-size:11.52px;color:rgb(255,255,255);font-weight:800;">Summary, sorting, classification</div>
+<div class="en-line" contenteditable="true" style="left:5.3483%;top:34.1378%;width:27.2637%;font-size:5.45px;color:rgb(255,255,255);font-weight:700;">• I’m inundated with @ messages every day, and it’s time-consuming to read them one by one.</div>
+<div class="en-line" contenteditable="true" style="left:5.3483%;top:37.8711%;width:27.2109%;font-size:8.85px;color:rgb(255,255,255);font-weight:700;">• Often miss important information when visiting clients</div>
+<div class="en-line" contenteditable="true" style="left:5.3483%;top:41.3822%;width:22.1484%;font-size:9.38px;color:rgb(255,255,255);font-weight:700;">• Untimely response affects work efficiency</div>
+<div class="en-line" contenteditable="true" style="left:5.3483%;top:54.8933%;width:29.5664%;font-size:9.44px;color:rgb(0,0,0);font-weight:700;">• OpenClaw automatically scans @messages every 30 minutes</div>
+<div class="en-line" contenteditable="true" style="left:5.3483%;top:58.4044%;width:4.0854%;font-size:5.31px;color:rgb(255,255,255);font-weight:700;">• according to</div>
+<div class="en-line" contenteditable="true" style="left:8.3692%;top:58.4044%;width:6.7749%;font-size:10.28px;color:rgb(255,255,255);font-weight:700;">🔴Emergency /</div>
+<div class="en-line" contenteditable="true" style="left:13.3822%;top:58.4044%;width:6.7749%;font-size:13.70px;color:rgb(255,255,255);font-weight:700;">🟡Follow /</div>
+<div class="en-line" contenteditable="true" style="left:18.3952%;top:58.4044%;width:12.3047%;font-size:12.44px;color:rgb(255,255,255);font-weight:700;">🟢Read Level 3 Push</div>
+<div class="en-line" contenteditable="true" style="left:5.3483%;top:62.0933%;width:27.2109%;font-size:5.20px;color:rgb(255,255,255);font-weight:700;">• Attach a draft reply with suggestions, confirm it and send it to the group for future generations</div>
+<div class="en-line" contenteditable="true" style="left:5.3483%;top:75.7667%;width:0.5906%;font-size:10.75px;color:rgb(0,0,0);font-weight:700;">•</div>
+<div class="en-line" contenteditable="true" style="left:6.7546%;top:75.4267%;width:26.6133%;font-size:8.81px;color:rgb(0,0,0);font-weight:700;">✅ Save 20-30 minutes per day scrolling through messages</div>
+<div class="en-line" contenteditable="true" style="left:5.3483%;top:79.3222%;width:0.5906%;font-size:10.75px;color:rgb(255,255,255);font-weight:700;">•</div>
+<div class="en-line" contenteditable="true" style="left:6.7546%;top:78.9822%;width:34.9102%;font-size:6.83px;color:rgb(255,255,255);font-weight:700;">✅ The response time has been improved from &quot;look at it until I think about it&quot; to 30 minutes.</div>
+<div class="en-line" contenteditable="true" style="left:5.3483%;top:83.0111%;width:0.5906%;font-size:10.75px;color:rgb(255,255,255);font-weight:700;">•</div>
+<div class="en-line" contenteditable="true" style="left:6.7546%;top:82.6711%;width:27.4922%;font-size:6.59px;color:rgb(255,255,255);font-weight:700;">✅ You can respond to group messages normally even when you are out visiting.</div>
+<div class="en-line" contenteditable="true" style="left:42.4251%;top:19.6289%;width:20.2500%;font-size:10.53px;color:rgb(255,255,255);font-weight:800;">Scheduled automatic scan processing</div>
+<div class="en-line" contenteditable="true" style="left:0.4984%;top:5.4067%;width:10.1250%;font-size:15.36px;color:rgb(255,255,255);font-weight:700;">Case display</div></div>
+</section><section class="slide translated-slide" id="page-42" data-page="42">
+  <div class="page-label">Page 42</div>
+  <img class="slide-svg source-img" src="assets/page-42.svg" alt="Page 42" loading="lazy" />
+  <div class="english-layer"><div class="en-line" contenteditable="true" style="left:18.6198%;top:5.1363%;width:81.3802%;font-size:19.54px;color:rgb(255,255,255);font-weight:800;">Production practice: When lobsters sneak into the factory, they bring real productivity value</div>
+<div class="en-line" contenteditable="true" style="left:4.8805%;top:31.3096%;width:9.0000%;font-size:9.10px;color:rgb(255,255,255);font-weight:800;">Factory operations</div>
+<div class="en-line" contenteditable="true" style="left:4.8805%;top:34.9985%;width:9.0000%;font-size:8.19px;color:rgb(255,255,255);font-weight:800;">performance analysis</div>
+<div class="en-line" contenteditable="true" style="left:6.5472%;top:38.5096%;width:4.5000%;font-size:16.38px;color:rgb(255,255,255);font-weight:800;">daily</div>
+<div class="en-line" contenteditable="true" style="left:4.3598%;top:64.8207%;width:9.0000%;font-size:5.46px;color:rgb(255,255,255);font-weight:800;">Production scheduling analysis</div>
+<div class="en-line" contenteditable="true" style="left:4.3598%;top:68.5096%;width:9.0000%;font-size:8.19px;color:rgb(255,255,255);font-weight:800;">Ask about exceptions</div>
+<div class="en-line" contenteditable="true" style="left:5.1931%;top:72.0207%;width:6.7500%;font-size:7.23px;color:rgb(255,255,255);font-weight:800;">Question Tracking</div>
+<div class="en-line" contenteditable="true" style="left:29.1178%;top:64.9985%;width:9.0000%;font-size:12.60px;color:rgb(255,255,255);font-weight:800;">Task reminder</div>
+<div class="en-line" contenteditable="true" style="left:29.1178%;top:68.6874%;width:9.0000%;font-size:7.12px;color:rgb(255,255,255);font-weight:800;">with automatic reminder</div>
+<div class="en-line" contenteditable="true" style="left:29.9511%;top:72.1985%;width:6.7500%;font-size:13.65px;color:rgb(255,255,255);font-weight:800;">Follow up</div>
+<div class="en-line" contenteditable="true" style="left:89.4170%;top:31.4874%;width:9.0000%;font-size:7.12px;color:rgb(255,255,255);font-weight:800;">Monitoring and analysis</div>
+<div class="en-line" contenteditable="true" style="left:89.4170%;top:35.2207%;width:9.0000%;font-size:16.38px;color:rgb(255,255,255);font-weight:800;">Good night</div>
+<div class="en-line" contenteditable="true" style="left:90.2503%;top:38.7319%;width:6.7500%;font-size:8.19px;color:rgb(255,255,255);font-weight:800;">Full inspection</div>
+<div class="en-line" contenteditable="true" style="left:64.7153%;top:63.2652%;width:7.9966%;font-size:18.20px;color:rgb(255,255,255);font-weight:800;">OA to-do</div>
+<div class="en-line" contenteditable="true" style="left:64.3434%;top:66.9541%;width:9.0000%;font-size:9.10px;color:rgb(255,255,255);font-weight:800;">Summary processing</div>
+<div class="en-line" contenteditable="true" style="left:64.3434%;top:70.4652%;width:9.0000%;font-size:11.70px;color:rgb(255,255,255);font-weight:800;">Build a person</div>
+<div class="en-line" contenteditable="true" style="left:64.3434%;top:73.9763%;width:9.0000%;font-size:10.24px;color:rgb(255,255,255);font-weight:800;">office assistant</div>
+<div class="en-line" contenteditable="true" style="left:88.3959%;top:66.8207%;width:8.9121%;font-size:9.01px;color:rgb(255,255,255);font-weight:800;">IT room inspection</div>
+<div class="en-line" contenteditable="true" style="left:89.1965%;top:70.5096%;width:6.7500%;font-size:5.20px;color:rgb(255,255,255);font-weight:800;">Inspection, operation and maintenance</div>
+<div class="en-line" contenteditable="true" style="left:28.3333%;top:91.0430%;width:58.5000%;font-size:9.51px;color:rgb(255,255,255);font-weight:800;">Futian’s evaluation: “Close to business, fast implementation, continuous iteration, controllable and manageable”</div>
+<div class="en-line" contenteditable="true" style="left:0.4984%;top:5.4067%;width:10.1250%;font-size:15.36px;color:rgb(255,255,255);font-weight:700;">Case display</div></div>
+</section><section class="slide translated-slide" id="page-43" data-page="43">
+  <div class="page-label">Page 43</div>
+  <img class="slide-svg source-img" src="assets/page-43.svg" alt="Page 43" loading="lazy" />
+  <div class="english-layer"><div class="en-line" contenteditable="true" style="left:18.0990%;top:5.2161%;width:30.0577%;font-size:27.94px;color:rgb(255,255,255);font-weight:700;">Why on Feishu?</div>
+<div class="en-line" contenteditable="true" style="left:46.8099%;top:5.2161%;width:47.2837%;font-size:24.59px;color:rgb(255,255,255);font-weight:700;">A common choice for almost everyone</div>
+<div class="en-line" contenteditable="true" style="left:22.0052%;top:13.1787%;width:75.5859%;font-size:11.37px;color:rgb(255,255,255);font-weight:700;">Feishu has given lobsters the most fertile soil. All data is in one place, allowing smart partners to truly implement it.</div>
+<div class="en-line" contenteditable="true" style="left:20.5419%;top:33.8511%;width:10.9512%;font-size:22.69px;color:rgb(177,204,255);font-weight:700;">❷Context</div>
+<div class="en-line" contenteditable="true" style="left:16.5773%;top:37.9400%;width:22.7813%;font-size:21.83px;color:rgb(177,204,255);font-weight:700;">(feed it something)</div>
+<div class="en-line" contenteditable="true" style="left:22.5734%;top:48.2093%;width:6.3675%;font-size:38.00px;color:rgb(138,178,255);font-weight:700;">X</div>
+<div class="en-line" contenteditable="true" style="left:35.2599%;top:23.7178%;width:13.2283%;font-size:14.17px;color:rgb(255,255,255);font-weight:800;">structured system</div>
+<div class="en-line" contenteditable="true" style="left:35.2599%;top:27.8448%;width:8.6484%;font-size:12.11px;color:rgb(255,255,255);font-weight:800;">VOLUME / body</div>
+<div class="en-line" contenteditable="true" style="left:38.3211%;top:32.6267%;width:6.7500%;font-size:15.05px;color:rgb(255,255,255);font-weight:700;">Base</div>
+<div class="en-line" contenteditable="true" style="left:48.3261%;top:32.6267%;width:5.0625%;font-size:6.58px;color:rgb(255,255,255);font-weight:700;">Knowledge Base</div>
+<div class="en-line" contenteditable="true" style="left:57.2517%;top:32.6267%;width:6.7500%;font-size:8.78px;color:rgb(255,255,255);font-weight:700;">Feishu Project</div>
+<div class="en-line" contenteditable="true" style="left:67.3089%;top:32.6267%;width:3.3750%;font-size:6.14px;color:rgb(255,255,255);font-weight:700;">Nice match</div>
+<div class="en-line" contenteditable="true" style="left:35.2599%;top:41.7178%;width:13.2283%;font-size:20.07px;color:rgb(255,255,255);font-weight:800;">Flatten data</div>
+<div class="en-line" contenteditable="true" style="left:35.2599%;top:45.8448%;width:7.1016%;font-size:8.62px;color:rgb(255,255,255);font-weight:800;">PLANE / surface</div>
+<div class="en-line" contenteditable="true" style="left:38.2039%;top:50.8045%;width:3.3750%;font-size:15.05px;color:rgb(255,255,255);font-weight:700;">Docs</div>
+<div class="en-line" contenteditable="true" style="left:45.8349%;top:50.8045%;width:3.3750%;font-size:10.24px;color:rgb(255,255,255);font-weight:700;">Sheets</div>
+<div class="en-line" contenteditable="true" style="left:53.4414%;top:50.8045%;width:3.3750%;font-size:12.29px;color:rgb(255,255,255);font-weight:700;">Drive</div>
+<div class="en-line" contenteditable="true" style="left:61.0835%;top:50.8045%;width:3.3750%;font-size:15.05px;color:rgb(255,255,255);font-weight:700;">Mail</div>
+<div class="en-line" contenteditable="true" style="left:35.2599%;top:59.7178%;width:13.2283%;font-size:15.05px;color:rgb(255,255,255);font-weight:800;">linear data flow</div>
+<div class="en-line" contenteditable="true" style="left:35.2599%;top:63.8448%;width:5.7480%;font-size:9.51px;color:rgb(255,255,255);font-weight:800;">LINE / line</div>
+<div class="en-line" contenteditable="true" style="left:38.2039%;top:68.6267%;width:3.3750%;font-size:12.29px;color:rgb(255,255,255);font-weight:700;">Tasks</div>
+<div class="en-line" contenteditable="true" style="left:45.9793%;top:68.6267%;width:3.3750%;font-size:7.68px;color:rgb(255,255,255);font-weight:700;">Meetings</div>
+<div class="en-line" contenteditable="true" style="left:53.7247%;top:68.6267%;width:3.3750%;font-size:8.78px;color:rgb(255,255,255);font-weight:700;">Minutes</div>
+<div class="en-line" contenteditable="true" style="left:35.2599%;top:77.6733%;width:12.6562%;font-size:10.47px;color:rgb(255,255,255);font-weight:800;">fragmented information</div>
+<div class="en-line" contenteditable="true" style="left:35.2599%;top:81.8448%;width:6.9961%;font-size:9.80px;color:rgb(255,255,255);font-weight:800;">POINT / point</div>
+<div class="en-line" contenteditable="true" style="left:38.2039%;top:86.4933%;width:3.3750%;font-size:6.83px;color:rgb(255,255,255);font-weight:700;">Messenger</div>
+<div class="en-line" contenteditable="true" style="left:45.9793%;top:86.4933%;width:3.3750%;font-size:7.68px;color:rgb(255,255,255);font-weight:700;">Calendar</div>
+<div class="en-line" contenteditable="true" style="left:53.7247%;top:86.4933%;width:3.3750%;font-size:7.68px;color:rgb(255,255,255);font-weight:700;">Glossary</div>
+<div class="en-line" contenteditable="true" style="left:32.1146%;top:94.4733%;width:58.2188%;font-size:14.52px;color:rgb(255,255,255);font-weight:800;">Here is the vast majority of a company’s business behavior data (context)</div></div>
+</section><section class="slide translated-slide" id="page-44" data-page="44">
+  <div class="page-label">Page 44</div>
+  <img class="slide-svg source-img" src="assets/page-44.svg" alt="Page 44" loading="lazy" />
+  <div class="english-layer"><div class="en-line" contenteditable="true" style="left:6.0205%;top:6.8370%;width:93.9795%;font-size:17.20px;color:rgb(255,255,255);font-weight:700;">Digitalization often ignores the coverage of simple business scenarios and the ease of use of complex systems</div>
+<div class="en-line" contenteditable="true" style="left:9.5638%;top:77.6173%;width:15.9614%;font-size:19.37px;color:rgb(20,192,255);font-weight:700;">simple business</div>
+<div class="en-line" contenteditable="true" style="left:77.0706%;top:77.6173%;width:15.9611%;font-size:18.16px;color:rgb(51,112,255);font-weight:700;">Complex business</div>
+<div class="en-line" contenteditable="true" style="left:43.0642%;top:41.5141%;width:17.2266%;font-size:13.07px;color:rgb(127,127,127);font-weight:700;">iPaaS visual integration</div>
+<div class="en-line" contenteditable="true" style="left:13.6763%;top:60.9926%;width:6.7500%;font-size:13.65px;color:rgb(127,127,127);font-weight:700;">zero code</div>
+<div class="en-line" contenteditable="true" style="left:10.5513%;top:64.3778%;width:15.1875%;font-size:6.28px;color:rgb(127,127,127);font-weight:700;">You can have all the business tools you want</div>
+<div class="en-line" contenteditable="true" style="left:76.7745%;top:60.6252%;width:16.0259%;font-size:17.89px;color:rgb(127,127,127);font-weight:700;">ERP/Salesforce</div>
+<div class="en-line" contenteditable="true" style="left:76.4620%;top:64.4222%;width:16.8750%;font-size:7.49px;color:rgb(127,127,127);font-weight:700;">Digital base for information transmission</div>
+<div class="en-line" contenteditable="true" style="left:74.4212%;top:21.8333%;width:15.1875%;font-size:11.06px;color:rgb(59,57,57);font-weight:700;">Collaborative office base</div>
+<div class="en-line" contenteditable="true" style="left:72.5462%;top:25.9222%;width:20.2500%;font-size:8.19px;color:rgb(59,57,57);font-weight:700;">Employee high-frequency interaction interface</div>
+<div class="en-line" contenteditable="true" style="left:7.3954%;top:88.1565%;width:19.4412%;font-size:9.31px;color:rgb(255,255,255);font-weight:700;">Lightweight and zero-cost construction</div>
+<div class="en-line" contenteditable="true" style="left:48.7363%;top:88.1565%;width:23.2024%;font-size:9.82px;color:rgb(255,255,255);font-weight:700;">Small amount of development, customized fit</div>
+<div class="en-line" contenteditable="true" style="left:69.5297%;top:88.1565%;width:30.4703%;font-size:16.76px;color:rgb(255,255,255);font-weight:700;">Digital base, the last mile of data</div>
+<div class="en-line" contenteditable="true" style="left:80.2114%;top:60.8593%;width:6.7500%;font-size:11.17px;color:rgb(127,127,127);font-weight:700;">Streamlined</div>
+<div class="en-line" contenteditable="true" style="left:77.0864%;top:64.4222%;width:15.1875%;font-size:5.53px;color:rgb(127,127,127);font-weight:700;">Implementation of business process standardization</div>
+<div class="en-line" contenteditable="true" style="left:26.4514%;top:88.1565%;width:25.7863%;font-size:11.74px;color:rgb(255,255,255);font-weight:700;">Standardized process, flexible tailoring</div>
+<div class="en-line" contenteditable="true" style="left:44.0625%;top:60.5807%;width:16.0259%;font-size:17.89px;color:rgb(127,127,127);font-weight:700;">ERP/Salesforce</div>
+<div class="en-line" contenteditable="true" style="left:43.7500%;top:64.4222%;width:16.8750%;font-size:7.49px;color:rgb(127,127,127);font-weight:700;">Digital base for information transmission</div></div>
+</section><section class="slide translated-slide" id="page-45" data-page="45">
+  <div class="page-label">Page 45</div>
+  <img class="slide-svg source-img" src="assets/page-45.svg" alt="Page 45" loading="lazy" />
+  <div class="english-layer"><div class="en-line" contenteditable="true" style="left:31.1980%;top:21.3722%;width:49.6058%;font-size:13.09px;color:rgb(255,255,255);font-weight:700;">Enterprises that are the first to go overseas should use Feishu first</div></div>
+</section><section class="slide translated-slide" id="page-46" data-page="46">
+  <div class="page-label">Page 46</div>
+  <img class="slide-svg source-img" src="assets/page-46.svg" alt="Page 46" loading="lazy" />
+  <div class="english-layer"><div class="en-line" contenteditable="true" style="left:54.0208%;top:6.7056%;width:45.3854%;font-size:21.19px;color:rgb(255,255,255);font-weight:700;">Panorama of Feishu’s overseas solutions</div>
+<div class="en-line" contenteditable="true" style="left:15.2004%;top:22.2004%;width:18.5625%;font-size:6.76px;color:rgb(255,255,255);font-weight:800;">Convert language skills into organizational skills</div>
+<div class="en-line" contenteditable="true" style="left:12.6612%;top:28.8852%;width:7.0312%;font-size:11.64px;color:rgb(255,255,255);font-weight:800;">Feishu Docs</div>
+<div class="en-line" contenteditable="true" style="left:21.0904%;top:28.8852%;width:5.6250%;font-size:6.40px;color:rgb(255,255,255);font-weight:800;">Feishu Messenger</div>
+<div class="en-line" contenteditable="true" style="left:30.5212%;top:28.8852%;width:5.6250%;font-size:6.83px;color:rgb(255,255,255);font-weight:800;">Feishu Meetings</div>
+<div class="en-line" contenteditable="true" style="left:13.4816%;top:43.8004%;width:23.2031%;font-size:5.20px;color:rgb(255,255,255);font-weight:800;">Asynchronous collaboration tool chain improves cross-domain collaboration efficiency</div>
+<div class="en-line" contenteditable="true" style="left:13.4281%;top:51.1963%;width:5.6250%;font-size:6.83px;color:rgb(255,255,255);font-weight:800;">Feishu Calendar</div>
+<div class="en-line" contenteditable="true" style="left:29.0037%;top:51.1963%;width:4.2188%;font-size:5.20px;color:rgb(255,255,255);font-weight:800;">Flying Reading Club</div>
+<div class="en-line" contenteditable="true" style="left:14.6275%;top:65.4448%;width:20.1094%;font-size:7.63px;color:rgb(255,255,255);font-weight:800;">Digital tools help overseas business development</div>
+<div class="en-line" contenteditable="true" style="left:44.2751%;top:22.2004%;width:15.4687%;font-size:7.04px;color:rgb(255,255,255);font-weight:800;">Global Talent Recruitment and Management</div>
+<div class="en-line" contenteditable="true" style="left:44.8480%;top:38.7337%;width:13.9219%;font-size:6.18px;color:rgb(255,255,255);font-weight:800;">Management by objectives across the globe</div>
+<div class="en-line" contenteditable="true" style="left:43.1293%;top:54.7337%;width:18.5625%;font-size:6.14px;color:rgb(255,255,255);font-weight:800;">Domestic best practices are quickly replicated overseas</div>
+<div class="en-line" contenteditable="true" style="left:42.2682%;top:46.7963%;width:8.4375%;font-size:12.54px;color:rgb(255,255,255);font-weight:800;">Feishu OKR</div>
+<div class="en-line" contenteditable="true" style="left:42.2682%;top:62.3963%;width:7.0313%;font-size:11.64px;color:rgb(255,255,255);font-weight:800;">Feishu Wiki</div>
+<div class="en-line" contenteditable="true" style="left:42.2682%;top:70.8852%;width:8.5781%;font-size:10.41px;color:rgb(255,255,255);font-weight:700;">Feishu Glossary</div>
+<div class="en-line" contenteditable="true" style="left:42.2682%;top:79.8185%;width:8.5078%;font-size:12.54px;color:rgb(255,255,255);font-weight:700;">Feishu Q&amp;A</div>
+<div class="en-line" contenteditable="true" style="left:73.3414%;top:22.2004%;width:12.3750%;font-size:6.83px;color:rgb(255,255,255);font-weight:800;">Global compliance security system</div>
+<div class="en-line" contenteditable="true" style="left:70.2163%;top:59.7115%;width:20.8125%;font-size:6.53px;color:rgb(255,255,255);font-weight:800;">Promote cultural integration and build a global enterprise</div>
+<div class="en-line" contenteditable="true" style="left:68.5610%;top:71.1963%;width:4.2188%;font-size:5.49px;color:rgb(255,255,255);font-weight:800;">company circle</div>
+<div class="en-line" contenteditable="true" style="left:35.4982%;top:87.9337%;width:17.0156%;font-size:7.04px;color:rgb(255,255,255);font-weight:800;">Feishu Multilingual Training Delivery Center</div>
+<div class="en-line" contenteditable="true" style="left:49.8034%;top:88.0226%;width:30.9373%;font-size:5.99px;color:rgb(255,255,255);font-weight:800;">Feishu Suite Special Topics ｜ Feishu Multidimensional Table Special Topics ｜ Scenario Research</div>
+<div class="en-line" contenteditable="true" style="left:34.2583%;top:95.0926%;width:8.4375%;font-size:5.20px;color:rgb(191,191,191);font-weight:700;">High-efficiency meeting topics</div>
+<div class="en-line" contenteditable="true" style="left:41.8924%;top:95.0926%;width:5.6250%;font-size:5.20px;color:rgb(191,191,191);font-weight:700;">Improve approval efficiency</div>
+<div class="en-line" contenteditable="true" style="left:47.5060%;top:95.0926%;width:8.4375%;font-size:6.40px;color:rgb(191,191,191);font-weight:700;">Corporate culture topics</div>
+<div class="en-line" contenteditable="true" style="left:55.1395%;top:95.0926%;width:8.4375%;font-size:5.20px;color:rgb(191,191,191);font-weight:700;">Multidimensional table construction</div>
+<div class="en-line" contenteditable="true" style="left:62.7351%;top:95.0926%;width:5.6250%;font-size:5.69px;color:rgb(191,191,191);font-weight:700;">project management</div>
+<div class="en-line" contenteditable="true" style="left:68.5830%;top:95.0037%;width:8.4375%;font-size:5.20px;color:rgb(191,191,191);font-weight:700;">customer relationship management</div>
+<div class="en-line" contenteditable="true" style="left:75.8615%;top:95.0926%;width:9.6680%;font-size:5.20px;color:rgb(191,191,191);font-weight:700;">Multidimensional Table AI Special Topic</div>
+<div class="en-line" contenteditable="true" style="left:84.9498%;top:93.9815%;width:7.0313%;font-size:6.74px;color:rgb(191,191,191);font-weight:700;">Business scene tone</div>
+<div class="en-line" contenteditable="true" style="left:87.0331%;top:96.2037%;width:1.4062%;font-size:5.20px;color:rgb(191,191,191);font-weight:700;">research</div>
+<div class="en-line" contenteditable="true" style="left:25.5968%;top:95.0926%;width:9.8437%;font-size:5.78px;color:rgb(191,191,191);font-weight:700;">Feishu Help Desk Special Topics</div>
+<div class="en-line" contenteditable="true" style="left:9.9036%;top:95.0926%;width:8.4375%;font-size:5.49px;color:rgb(191,191,191);font-weight:700;">Basic functionality overview</div>
+<div class="en-line" contenteditable="true" style="left:18.0962%;top:94.9148%;width:8.4375%;font-size:5.69px;color:rgb(191,191,191);font-weight:700;">Feishu Knowledge Management</div>
+<div class="en-line" contenteditable="true" style="left:42.2682%;top:28.8852%;width:5.6250%;font-size:6.02px;color:rgb(255,255,255);font-weight:800;">Feishu Recruiting</div>
+<div class="en-line" contenteditable="true" style="left:55.9647%;top:28.8852%;width:5.6250%;font-size:7.88px;color:rgb(255,255,255);font-weight:800;">Feishu People</div>
+<div class="en-line" contenteditable="true" style="left:20.4429%;top:73.0185%;width:8.4375%;font-size:12.54px;color:rgb(255,255,255);font-weight:800;">Feishu Base</div>
+<div class="en-line" contenteditable="true" style="left:72.0081%;top:71.1963%;width:4.2188%;font-size:5.20px;color:rgb(255,255,255);font-weight:800;">Subscription number</div></div>
+</section><section class="slide translated-slide" id="page-47" data-page="47">
+  <div class="page-label">Page 47</div>
+  <img class="slide-svg source-img" src="assets/page-47.svg" alt="Page 47" loading="lazy" />
+  <div class="english-layer"><div class="en-line" contenteditable="true" style="left:6.2854%;top:32.6453%;width:20.6185%;font-size:10.14px;color:rgb(255,255,255);font-weight:700;">Automatic translation in conversation</div>
+<div class="en-line" contenteditable="true" style="left:78.6256%;top:53.0898%;width:20.6185%;font-size:11.04px;color:rgb(255,255,255);font-weight:700;">Automatic translation in documents</div>
+<div class="en-line" contenteditable="true" style="left:33.0464%;top:84.0231%;width:43.5408%;font-size:11.49px;color:rgb(255,255,255);font-weight:700;">Supports translation from more than 100 languages ​​into 16 languages</div>
+<div class="en-line" contenteditable="true" style="left:16.7363%;top:90.0111%;width:83.2637%;font-size:15.18px;color:rgb(255,255,255);font-weight:700;">Simplified Chinese, English, Japanese, Thai, Indonesian, Hindi, French, Chinese (Traditional), German,</div>
+<div class="en-line" contenteditable="true" style="left:21.9837%;top:94.1000%;width:70.8750%;font-size:17.10px;color:rgb(255,255,255);font-weight:700;">Spanish, Korean, Russian, Portuguese, Vietnamese, Italian, Polish</div>
+<div class="en-line" contenteditable="true" style="left:15.2151%;top:6.7945%;width:54.1591%;font-size:27.01px;color:rgb(255,255,255);font-weight:700;">Break all language barriers at work</div></div>
+</section><section class="slide translated-slide" id="page-48" data-page="48">
+  <div class="page-label">Page 48</div>
+  <img class="slide-svg source-img" src="assets/page-48.svg" alt="Page 48" loading="lazy" />
+  <div class="english-layer"><div class="en-line" contenteditable="true" style="left:60.2145%;top:34.3611%;width:0.8859%;font-size:16.13px;color:rgb(255,255,255);font-weight:700;">•</div>
+<div class="en-line" contenteditable="true" style="left:62.5582%;top:33.8511%;width:37.4418%;font-size:8.88px;color:rgb(255,255,255);font-weight:700;">Transnational terminology is not interchangeable, colleagues use professional terms</div>
+<div class="en-line" contenteditable="true" style="left:62.5582%;top:39.9844%;width:10.1250%;font-size:16.76px;color:rgb(255,255,255);font-weight:700;">can&#x27;t read?</div>
+<div class="en-line" contenteditable="true" style="left:60.2145%;top:52.4944%;width:0.8859%;font-size:16.13px;color:rgb(255,255,255);font-weight:700;">•</div>
+<div class="en-line" contenteditable="true" style="left:62.5582%;top:51.9844%;width:37.4418%;font-size:8.67px;color:rgb(255,255,255);font-weight:700;">Corporate encyclopedia, say goodbye to people looking for knowledge, let fresh people</div>
+<div class="en-line" contenteditable="true" style="left:62.5582%;top:57.9400%;width:12.6562%;font-size:9.22px;color:rgb(255,255,255);font-weight:700;">Knowledge comes to people</div>
+<div class="en-line" contenteditable="true" style="left:60.2145%;top:70.4944%;width:0.8859%;font-size:16.13px;color:rgb(255,255,255);font-weight:700;">•</div>
+<div class="en-line" contenteditable="true" style="left:62.5582%;top:69.9844%;width:37.4418%;font-size:13.17px;color:rgb(255,255,255);font-weight:700;">A card not only has noun explanations, but also relevant</div>
+<div class="en-line" contenteditable="true" style="left:62.5582%;top:75.8956%;width:37.4418%;font-size:7.85px;color:rgb(255,255,255);font-weight:700;">Documents, people, service desk and other information are all displayed before your eyes</div>
+<div class="en-line" contenteditable="true" style="left:21.9313%;top:6.8834%;width:45.0535%;font-size:18.23px;color:rgb(255,255,255);font-weight:700;">Reduce cognitive differences in communication</div></div>
+</section><section class="slide translated-slide" id="page-49" data-page="49">
+  <div class="page-label">Page 49</div>
+  <img class="slide-svg source-img" src="assets/page-49.svg" alt="Page 49" loading="lazy" />
+  <div class="english-layer"><div class="en-line" contenteditable="true" style="left:76.4219%;top:25.3120%;width:20.6185%;font-size:12.94px;color:rgb(255,255,255);font-weight:700;">Customize multiple time zones</div>
+<div class="en-line" contenteditable="true" style="left:6.0814%;top:72.2898%;width:33.5380%;font-size:8.72px;color:rgb(255,255,255);font-weight:700;">It is more convenient for multinational teams to confirm meeting times</div>
+<div class="en-line" contenteditable="true" style="left:21.8539%;top:6.9722%;width:54.1591%;font-size:14.50px;color:rgb(255,255,255);font-weight:700;">When dating across time zones, consider the feelings of both parties</div></div>
+</section><section class="slide translated-slide" id="page-50" data-page="50">
+  <div class="page-label">Page 50</div>
+  <img class="slide-svg source-img" src="assets/page-50.svg" alt="Page 50" loading="lazy" />
+  <div class="english-layer"><div class="en-line" contenteditable="true" style="left:29.0176%;top:6.7500%;width:45.0535%;font-size:27.01px;color:rgb(255,255,255);font-weight:700;">Everyone can &quot;show themselves&quot;</div>
+<div class="en-line" contenteditable="true" style="left:4.5898%;top:25.2544%;width:95.4102%;font-size:9.54px;color:rgb(0,176,240);font-weight:700;">&quot;TECNO World&quot; is a company circle for global employees. It has an interactive experience similar to social platforms such as Facebook, and is deeply loved by overseas colleagues; you can often see international voices in &quot;TECNO World&quot;</div>
+<div class="en-line" contenteditable="true" style="left:14.2711%;top:30.1074%;width:85.7289%;font-size:9.39px;color:rgb(255,255,255);font-weight:700;">Active figure; with the help of workbench, subscription account, all-staff calendar, etc., the global online annual meeting also provides more outlets for corporate culture communication.</div></div>
+</section><section class="slide translated-slide" id="page-51" data-page="51">
+  <div class="page-label">Page 51</div>
+  <img class="slide-svg source-img" src="assets/page-51.svg" alt="Page 51" loading="lazy" />
+  <div class="english-layer"><div class="en-line" contenteditable="true" style="left:29.0176%;top:6.7056%;width:67.8176%;font-size:12.60px;color:rgb(255,255,255);font-weight:700;">Break the limitations of time and space and communicate through multiple channels without barriers</div>
+<div class="en-line" contenteditable="true" style="left:7.3307%;top:23.3511%;width:92.6693%;font-size:9.75px;color:rgb(255,255,255);font-weight:700;">Feishu&#x27;s powerful multilingual capabilities, personal manual practice, dictionary co-creation, knowledge base + multi-dimensional tables break the language/time difference/regional thresholds in work and interaction</div>
+<div class="en-line" contenteditable="true" style="left:33.4222%;top:31.8407%;width:21.6562%;font-size:8.21px;color:rgb(255,255,255);font-weight:700;">Indonesia organizes personal description contest</div>
+<div class="en-line" contenteditable="true" style="left:59.2798%;top:31.8407%;width:7.8750%;font-size:8.96px;color:rgb(255,255,255);font-weight:700;">Featured entries</div>
+<div class="en-line" contenteditable="true" style="left:79.5577%;top:31.6989%;width:18.7734%;font-size:7.27px;color:rgb(255,255,255);font-weight:700;">Knowledge base + multidimensional table records</div>
+<div class="en-line" contenteditable="true" style="left:83.5941%;top:35.0852%;width:7.8750%;font-size:13.03px;color:rgb(255,255,255);font-weight:700;">team moment</div>
+<div class="en-line" contenteditable="true" style="left:8.7990%;top:31.8407%;width:15.7500%;font-size:8.43px;color:rgb(255,255,255);font-weight:700;">Emoticons of different skin colors</div></div>
+</section><section class="slide translated-slide" id="page-52" data-page="52">
+  <div class="page-label">Page 52</div>
+  <img class="slide-svg source-img" src="assets/page-52.svg" alt="Page 52" loading="lazy" />
+  <div class="english-layer"><div class="en-line" contenteditable="true" style="left:43.0812%;top:20.0296%;width:12.9199%;font-size:29.40px;color:rgb(255,255,255);font-weight:800;">Contents</div>
+<div class="en-line" contenteditable="true" style="left:32.5475%;top:63.8741%;width:35.4968%;font-size:12.92px;color:rgb(128,163,255);font-weight:700;">03. Introduction to Feishu’s global service system</div>
+<div class="en-line" contenteditable="true" style="left:32.5475%;top:39.4741%;width:35.4265%;font-size:9.48px;color:rgb(255,255,255);font-weight:700;">01. Introduction to Feishu and the manufacturing industry background</div>
+<div class="en-line" contenteditable="true" style="left:32.5475%;top:51.8741%;width:35.4968%;font-size:10.59px;color:rgb(255,255,255);font-weight:700;">02. Feishu’s value proposition for the manufacturing industry</div></div>
+</section><section class="slide translated-slide" id="page-53" data-page="53">
+  <div class="page-label">Page 53</div>
+  <img class="slide-svg source-img" src="assets/page-53.svg" alt="Page 53" loading="lazy" />
+  <div class="english-layer"><div class="en-line" contenteditable="true" style="left:4.6437%;top:5.9296%;width:30.6169%;font-size:17.98px;color:rgb(255,255,255);font-weight:700;">Feishu Customer Success Service</div>
+<div class="en-line" contenteditable="true" style="left:37.1698%;top:5.9296%;width:59.5530%;font-size:16.68px;color:rgb(255,255,255);font-weight:700;">, helping Guanghetong realize the value of digital transformation</div>
+<div class="en-line" contenteditable="true" style="left:45.6202%;top:42.1278%;width:5.9764%;font-size:6.04px;color:rgb(255,255,255);font-weight:700;">Use Shuang to book</div>
+<div class="en-line" contenteditable="true" style="left:44.4744%;top:35.0370%;width:9.0000%;font-size:9.64px;color:rgb(255,255,255);font-weight:700;">Long-term win-win</div>
+<div class="en-line" contenteditable="true" style="left:30.2191%;top:42.1278%;width:5.9764%;font-size:7.77px;color:rgb(255,255,255);font-weight:700;">Use good books</div>
+<div class="en-line" contenteditable="true" style="left:29.0733%;top:35.0370%;width:9.0000%;font-size:8.19px;color:rgb(255,255,255);font-weight:700;">Value implementation</div>
+<div class="en-line" contenteditable="true" style="left:14.8181%;top:42.1278%;width:5.9764%;font-size:9.07px;color:rgb(255,255,255);font-weight:700;">Use the book</div>
+<div class="en-line" contenteditable="true" style="left:13.6723%;top:35.0370%;width:9.0000%;font-size:7.80px;color:rgb(255,255,255);font-weight:700;">Successfully launched</div>
+<div class="en-line" contenteditable="true" style="left:69.7044%;top:72.4472%;width:0.4430%;font-size:8.06px;color:rgb(255,255,255);font-weight:700;">•</div>
+<div class="en-line" contenteditable="true" style="left:69.7044%;top:76.4917%;width:0.4430%;font-size:8.06px;color:rgb(255,255,255);font-weight:700;">•</div>
+<div class="en-line" contenteditable="true" style="left:69.7044%;top:80.4028%;width:0.4430%;font-size:8.06px;color:rgb(255,255,255);font-weight:700;">•</div>
+<div class="en-line" contenteditable="true" style="left:84.6502%;top:42.0028%;width:0.4430%;font-size:8.06px;color:rgb(255,255,255);font-weight:700;">•</div>
+<div class="en-line" contenteditable="true" style="left:81.2771%;top:64.3139%;width:0.4430%;font-size:8.06px;color:rgb(255,255,255);font-weight:700;">•</div>
+<div class="en-line" contenteditable="true" style="left:81.2771%;top:68.3583%;width:0.4430%;font-size:8.06px;color:rgb(255,255,255);font-weight:700;">•</div>
+<div class="en-line" contenteditable="true" style="left:81.2771%;top:72.2695%;width:0.4430%;font-size:8.06px;color:rgb(255,255,255);font-weight:700;">•</div></div>
+</section><section class="slide translated-slide" id="page-54" data-page="54">
+  <div class="page-label">Page 54</div>
+  <img class="slide-svg source-img" src="assets/page-54.svg" alt="Page 54" loading="lazy" />
+  <div class="english-layer"><div class="en-line" contenteditable="true" style="left:7.1895%;top:7.2889%;width:54.6318%;font-size:12.13px;color:rgb(255,255,255);font-weight:700;">Conduct in-depth frontline research to provide customers with customized solutions</div>
+<div class="en-line" contenteditable="true" style="left:22.2003%;top:37.6699%;width:11.9885%;font-size:8.73px;color:rgb(255,255,255);font-weight:700;">Shuanghui workshop survey</div>
+<div class="en-line" contenteditable="true" style="left:24.2577%;top:65.4032%;width:7.9807%;font-size:8.55px;color:rgb(255,255,255);font-weight:700;">Michelle Research</div>
+<div class="en-line" contenteditable="true" style="left:22.2003%;top:93.0921%;width:11.9887%;font-size:8.08px;color:rgb(255,255,255);font-weight:700;">Research on famous products</div>
+<div class="en-line" contenteditable="true" style="left:53.5781%;top:37.1365%;width:11.9887%;font-size:9.09px;color:rgb(255,255,255);font-weight:700;">Lingzhi Fashion Research</div>
+<div class="en-line" contenteditable="true" style="left:54.3696%;top:65.2254%;width:9.9847%;font-size:10.69px;color:rgb(255,255,255);font-weight:700;">Meiyijia Research</div>
+<div class="en-line" contenteditable="true" style="left:55.1264%;top:93.0921%;width:9.9847%;font-size:11.36px;color:rgb(255,255,255);font-weight:700;">Nairbao Research</div>
+<div class="en-line" contenteditable="true" style="left:84.2989%;top:64.8254%;width:11.9887%;font-size:10.91px;color:rgb(255,255,255);font-weight:700;">Bubble Mart Research</div>
+<div class="en-line" contenteditable="true" style="left:83.9018%;top:37.0032%;width:11.9887%;font-size:9.92px;color:rgb(255,255,255);font-weight:700;">Wushang Group Research</div>
+<div class="en-line" contenteditable="true" style="left:86.3939%;top:92.2921%;width:7.9807%;font-size:12.11px;color:rgb(255,255,255);font-weight:700;">Atour survey</div></div>
+</section><section class="slide translated-slide" id="page-55" data-page="55">
+  <div class="page-label">Page 55</div>
+  <img class="slide-svg source-img" src="assets/page-55.svg" alt="Page 55" loading="lazy" />
+  <div class="english-layer"><div class="en-line" contenteditable="true" style="left:22.5417%;top:6.9530%;width:65.3886%;font-size:12.94px;color:rgb(255,255,255);font-weight:700;">Recruiting business innovation across the company by inspiring bottom-up business innovation</div>
+<div class="en-line" contenteditable="true" style="left:7.7355%;top:74.9196%;width:25.5937%;font-size:7.40px;color:rgb(255,255,255);font-weight:700;">Effectiveness pioneers fly across all areas of the organization</div>
+<div class="en-line" contenteditable="true" style="left:7.7355%;top:79.1419%;width:25.5937%;font-size:7.90px;color:rgb(255,255,255);font-weight:700;">books to increase work efficiency and improve business flow</div>
+<div class="en-line" contenteditable="true" style="left:7.7355%;top:83.4085%;width:25.5937%;font-size:7.51px;color:rgb(255,255,255);font-weight:700;">process, affecting the entire organization from the bottom up.</div>
+<div class="en-line" contenteditable="true" style="left:5.6090%;top:48.2453%;width:33.2378%;font-size:13.15px;color:rgb(255,255,255);font-weight:700;">Feishu provides enterprise efficiency pioneers</div>
+<div class="en-line" contenteditable="true" style="left:8.6603%;top:57.0815%;width:24.7500%;font-size:10.48px;color:rgb(255,255,255);font-weight:700;">Ready-made, out-of-the-box solution library</div>
+<div class="en-line" contenteditable="true" style="left:8.6603%;top:66.5926%;width:24.7500%;font-size:10.73px;color:rgb(255,255,255);font-weight:700;">Flexible and easy-to-use tool capabilities</div></div>
+</section><section class="slide translated-slide" id="page-56" data-page="56">
+  <div class="page-label">Page 56</div>
+  <img class="slide-svg source-img" src="assets/page-56.svg" alt="Page 56" loading="lazy" />
+  <div class="english-layer"></div>
+</section><section class="slide translated-slide" id="page-57" data-page="57">
+  <div class="page-label">Page 57</div>
+  <img class="slide-svg source-img" src="assets/page-57.svg" alt="Page 57" loading="lazy" />
+  <div class="english-layer"><div class="en-line" contenteditable="true" style="left:74.2343%;top:30.2511%;width:11.0177%;font-size:12.54px;color:rgb(255,255,255);font-weight:700;">Change to TOP345</div></div>
+</section></div>
+  </main>
+</body>
+</html>
